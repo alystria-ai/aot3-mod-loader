@@ -784,19 +784,21 @@ class FakeTelemetry:
 
 
 class TelemetryTests(Base):
-    def run_with(self, tel, notice=True, ps=None, seconds=1.5, game=True):
+    def run_with(self, tel, notice=True, ps=None, seconds=1.5, game=True, until=None):
         g, gm = self.game()
         stop = threading.Event()
         with mock.patch.object(comp, "start_telemetry", return_value=tel) as starter, mock.patch.object(comp, "setup_notice"):
             t, box = self.run_in_thread(game=gm if game else None, ps=ps or {}, notice=notice, stop=stop)
-            time.sleep(seconds)
+            end = time.monotonic() + seconds
+            while time.monotonic() < end and not (until and until in tel.names()):
+                time.sleep(0.05)
             stop.set()
             t.join(timeout=20)
         return starter, box
 
     def test_a_part_that_crashes_is_reported_once_per_exit_with_the_exit_code(self):
         tel = FakeTelemetry()
-        self.run_with(tel, ps={"talk": self.part("crasher.py", port=8986)})
+        self.run_with(tel, ps={"talk": self.part("crasher.py", port=8986)}, seconds=20, until="record_part_exit")
         exits = [c for c in tel.calls if c[0] == "record_part_exit"]
         self.assertTrue(exits)
         self.assertEqual(exits[0][1][:2], ("talk", 3))
