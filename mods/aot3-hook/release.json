@@ -1,0 +1,23 @@
+{
+ "name": "AOT3 Hook",
+ "version": "29",
+ "requires": [
+  "AOT3 Mod Loader 1"
+ ],
+ "include": [
+  "aot3_hook.dll",
+  "README.md",
+  "src/aot_bg_mod.cpp",
+  "src/keyblock.h",
+  "src/gameexe.h",
+  "src/gamefront.h",
+  "src/inputrules.h",
+  "src/siteguard.h",
+  "src/sitefind.h",
+  "src/foundsites.h",
+  "src/find_table.h",
+  "src/hook_sites.h",
+  "src/bytepatch.h",
+  "src/build_hook.bat"
+ ]
+}

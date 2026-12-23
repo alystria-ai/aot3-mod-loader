@@ -1,0 +1,7 @@
+{
+ "name": "AOT3 Hotkeys",
+ "version": "0.1.5",
+ "requires": ["optional: AOT3 Settings 0.1.0 (shows a Hotkeys page in the settings)"],
+ "include": ["aot3_hotkeys.py", "hotkey_keys.py", "hotkey_input.py", "hotkeys_page.html", "game_keys.json", "settings.schema.json",
+             "README.md"]
+}

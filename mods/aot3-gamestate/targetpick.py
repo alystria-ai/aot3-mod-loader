@@ -9,8 +9,8 @@ Three rules sit on top of the plain "lowest angle/cone + distance/max_m wins" sc
    gave a player who stood next to Christa the soldier the camera happened to look at). But when the player turned the camera on
    purpose, with the mouse or a stick, and the body has not turned since (aim.AimTracker.camera_leads), the camera comes first.
    Before this a player who stood facing one person and looked at the next one with the mouse was stuck on the first person, because
-   the camera was only asked when nobody was inside the narrow cone of the body (player report on 0.1.11: "it'll detect one, but even
-   if I stare solely at the other, it'll stay stuck on the first").
+   the camera was only asked when nobody was inside the narrow cone of the body (seen by a player
+   on 0.1.11).
 2. A named character beats a generic person when both are inside the cone and close to each other (NAMED_CLOSE_DEG and NAMED_CLOSE_M
    from the best scoring person). A made up name for a soldier next to Krista was the report of a player on 0.1.11. The player's own
    unit is never a target.

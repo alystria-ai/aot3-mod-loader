@@ -1,0 +1,7 @@
+{
+ "name": "AOT3 Launcher",
+ "version": "0.3.6",
+ "requires": ["AOT3 Mod Loader 1"],
+ "python": [],
+ "include": ["aot3_launcher.dll", "aot3_supervisor.py", "supervisor_control.py", "README.md", "src/aot_launcher.c"]
+}

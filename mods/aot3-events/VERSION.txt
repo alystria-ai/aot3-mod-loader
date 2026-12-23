@@ -1,3 +1,0 @@
-AOT3 Events 0.1.8
-requires: AOT3 Game State 0.1.0
-built 2026-12-24

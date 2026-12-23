@@ -1,25 +1,31 @@
 # AOT3 Mod Loader
 
-The source of [AOT3 Mod Loader](https://www.nexusmods.com/attackontitan3/mods/13), the base the AOT3 mods stand on, for Attack on Titan 3 (PC, Steam). Version 1.0.34.
+A mod loader and framework for Attack on Titan 3 (PC, Steam). It loads plugin DLLs, `.asi` mods and file mods, and gives mods the parts they would otherwise each build themselves: the state of the game, events, hotkeys and a hook. By itself it changes nothing in the game.
 
-To play, take the download from Nexus Mods. It has everything built and brings its own Python. This repository is for reading, for mod authors, and for reporting faults.
+**[Download on Nexus Mods](https://www.nexusmods.com/attackontitan3/mods/13)**. Players need only that download, it has everything built and brings its own Python.
 
-| Folder | What it is |
+## What it gives mods
+
+| Folder | What it does |
 |---|---|
-| `mods/aot3-modloader` | the loader (`dinput8.dll`, C++ in `src`): plugin DLLs, .asi mods, file mods, and the Mod Loader window. **Mod authors start with its README** |
-| `mods/aot3-hook` | the general hook: the game keeps running in the background, keys can be sent and blocked |
-| `mods/aot3-launcher` | starts the mods' helper programs with the game and stops them when it ends |
-| `mods/aot3-gamestate` | reads the state of the game and serves it over local HTTP |
-| `mods/aot3-events` | turns changes of that state into events |
-| `mods/aot3-hotkeys` | hotkeys, shared by all mods |
-| `analysis` | notes on how the game keeps time: the world time scale, the stop flags, the pause menu |
+| [`mods/aot3-modloader`](mods/aot3-modloader) | The loader (`dinput8.dll`): plugins, `.asi` mods, file mods served over the game's own files, one more mod's `dinput8.dll`, and the Mod Loader window |
+| [`mods/aot3-hook`](mods/aot3-hook) | The game keeps running in the background, keys can be sent to it and held back from it |
+| [`mods/aot3-launcher`](mods/aot3-launcher) | Starts the mods' helper programs with the game and stops them when it ends |
+| [`mods/aot3-gamestate`](mods/aot3-gamestate) | Reads the state of the game (mission, area, people, Titans, camera) and serves it over local HTTP |
+| [`mods/aot3-events`](mods/aot3-events) | Turns changes of that state into events: calm moments, new areas, battles |
+| [`mods/aot3-hotkeys`](mods/aot3-hotkeys) | Hotkeys and controller buttons that players can change, shared by all mods |
+| [`analysis`](analysis) | Notes on the game itself: the world time scale, the stop flags, the pause menu |
 
-**Left out:** tables taken from the game's own data (mission, name, person and Titan tables that `aot3-gamestate` reads) and the bundled Python. Both are in the Nexus download.
+## Making a mod for it
 
-**Building:** Visual Studio 2022 with the C++ tools, then the `build_*.bat` in each `src` folder.
+Start with [For mod authors](mods/aot3-modloader/README.md#for-mod-authors), then the README of the part you want to use. Settings, an in game menu and an overlay are in [AOT3 Menu Creation](https://github.com/alystria-ai/aot3-menu-creation).
 
-The menu, settings and overlay are in [aot3-menu-creation](https://github.com/alystria-ai/aot3-menu-creation).
+## Building and contributing
 
-**Licence:** you may read and study the code, change your own copy, and make mods that require this one. It is not open source, copying it into other projects needs permission. See `LICENSE.txt`, and `THIRD_PARTY_NOTICES.md` for the work of others.
+See [BUILD.md](BUILD.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Faults and ideas go into the [issues](https://github.com/alystria-ai/aot3-mod-loader/issues).
+
+## Licence
+
+You may read and study the code, change your own copy, and publish mods that require this one. Copying the code into other projects needs permission. The full text is in [LICENSE.txt](LICENSE.txt), the work of others in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 This is a fan project and has no connection to Koei Tecmo or the owners of Attack on Titan.

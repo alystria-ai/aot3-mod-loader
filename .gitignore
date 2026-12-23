@@ -1,0 +1,23 @@
+# Built from the C++ in src, or taken from the Nexus download
+*.dll
+*.obj
+*.exe
+src/build/
+build/
+
+# Tables made from the game's own data. They are in the Nexus download and not in this repository
+mods/aot3-gamestate/kind_genders.json
+mods/aot3-gamestate/mission_stages.json
+mods/aot3-gamestate/mission_text.json
+mods/aot3-gamestate/name_ids.json
+mods/aot3-gamestate/titan_kinds.json
+mods/aot3-gamestate/fixtures/mission_steps_l32.json
+
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+*.tmp
+
+# What a run from here writes
+mods/aot3-gamestate/lib/state/
