@@ -1,0 +1,22 @@
+LIBRARY dinput8
+EXPORTS
+    DirectInput8Create=Fwd_DirectInput8Create
+    DllCanUnloadNow=Fwd_DllCanUnloadNow PRIVATE
+    DllGetClassObject=Fwd_DllGetClassObject PRIVATE
+    DllRegisterServer=Fwd_DllRegisterServer PRIVATE
+    DllUnregisterServer=Fwd_DllUnregisterServer PRIVATE
+    GetdfDIJoystick=Fwd_GetdfDIJoystick
+    AOT3Loader_Version
+    AOT3Loader_GameDir
+    AOT3Loader_PluginState
+    ; the XAudio2_9.dll entry (xaudio2_entry.h): Windows' own ordinals, because AOT3.exe imports xaudio2_9.dll by ordinal
+    XAudio2Create=Fwd_XAudio2Create @1
+    CreateAudioReverb=Fwd_CreateAudioReverb @2
+    CreateAudioVolumeMeter=Fwd_CreateAudioVolumeMeter @3
+    CreateFX=Fwd_CreateFX @4
+    X3DAudioCalculate=Fwd_X3DAudioCalculate @5
+    X3DAudioInitialize=Fwd_X3DAudioInitialize @6
+    CreateAudioReverbV2_8=Fwd_CreateAudioReverbV2_8 @7
+    XAudio2CreateV2_9=Fwd_XAudio2CreateV2_9 @8
+    XAudio2CreateWithVersionInfo=Fwd_XAudio2CreateWithVersionInfo @9
+    XAudio2CreateWithSharedContexts=Fwd_XAudio2CreateWithSharedContexts @10

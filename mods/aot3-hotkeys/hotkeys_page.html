@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="hotkeys-token" content="__TOKEN__">
+<title>AOT3 Hotkeys</title>
+<style nonce="__NONCE__">
+/* core: start. AOT3 page style v3 (steel blue), the same block in all five pages, see aot3-settings\STYLE.md */
+:root {
+  color-scheme: dark;
+  --bg: #0e1217; --glow: rgba(111, 179, 232, .11);
+  --panel: #161c24; --panel2: #1c2430; --panel3: #232d3a; --field: #0b0f14; --glass: rgba(22, 28, 36, .78);
+  --ink: #e8eef5; --muted: #8a96a6;
+  --line: rgba(138, 150, 166, .16); --line-strong: rgba(138, 150, 166, .30);
+  --accent: #6fb3e8; --accent-hi: #9ccdf2; --accent-ink: #0b1622; --accent-soft: rgba(111, 179, 232, .14);
+  --ok: #7ed69b; --warn: #ebb653; --bad: #ff8e84; --focus: #9ccdf2;
+  --av1: #2d6da3; --av2: #4a55a8; --av3: #1c7a82; --av4: #6a4fa3; --av5: #4d6682; --av6: #2a7a5c; --av-ink: #f4f9ff;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .3);
+  --scrim: rgba(4, 7, 11, .62);
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --display: "Sitka Display", "Sitka Heading", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --radius: 14px; --radius-sm: 10px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef3f8; --glow: rgba(52, 125, 200, .12);
+  --panel: #ffffff; --panel2: #eaf0f6; --panel3: #dce5ee; --field: #f6f9fc; --glass: rgba(250, 252, 254, .82);
+  --ink: #101923; --muted: #4a586a;
+  --line: rgba(40, 70, 105, .13); --line-strong: rgba(40, 70, 105, .26);
+  --accent: #1d62a8; --accent-hi: #164c86; --accent-ink: #ffffff; --accent-soft: rgba(29, 98, 168, .10);
+  --ok: #1d7a3a; --warn: #8f5f00; --bad: #b3261e; --focus: #1d62a8;
+  --av1: #2d6da3; --av2: #4a55a8; --av3: #1c7a82; --av4: #6a4fa3; --av5: #4d6682; --av6: #2a7a5c; --av-ink: #f4f9ff;
+  --shadow-sm: 0 1px 2px rgba(20, 45, 80, .08);
+  --shadow: 0 1px 2px rgba(20, 45, 80, .06), 0 10px 28px rgba(20, 45, 80, .09);
+  --shadow-lg: 0 24px 60px rgba(20, 45, 80, .20), 0 2px 6px rgba(20, 45, 80, .08);
+  --scrim: rgba(12, 22, 36, .38);
+}
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--panel3) transparent; }
+html, body { margin: 0; }
+html { background: var(--bg); }
+body { min-height: 100vh; color: var(--ink); font: 15px/1.55 var(--font); background: radial-gradient(1100px 480px at 50% -160px, var(--glow), transparent 70%) no-repeat, var(--bg); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button, input, select, textarea { font: inherit; color: inherit; }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+a { color: var(--accent-hi); text-underline-offset: 3px; }
+
+/* header: brand, links to the other AOT3 pages, version, theme button. Never page tabs. */
+header.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 24px; background: var(--glass); border-bottom: 1px solid var(--line); backdrop-filter: saturate(150%) blur(14px); }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand .mark { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--accent-ink); background: linear-gradient(150deg, var(--accent-hi), var(--accent) 55%, color-mix(in srgb, var(--accent) 70%, black)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), var(--shadow-sm); }
+.brand .mark svg { width: 19px; height: 19px; }
+header.top h1 { overflow: hidden; text-overflow: ellipsis; margin: 0; font: 600 19px/1.2 var(--display); font-variant-numeric: lining-nums; letter-spacing: .2px; white-space: nowrap; color: var(--ink); }
+header.top h1 .pre { margin-right: 3px; font: 700 13px/1 var(--font); letter-spacing: 1.6px; color: var(--accent); vertical-align: 2px; }
+nav.suite { display: flex; gap: 2px; padding: 3px; margin-left: 10px; border: 1px solid var(--line); border-radius: 99px; background: color-mix(in srgb, var(--panel2) 70%, transparent); }
+nav.suite a { padding: 5px 13px; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; transition: color .15s, background .15s; }
+nav.suite a[href]:hover { color: var(--ink); background: var(--panel3); }
+nav.suite a[aria-current="page"] { color: var(--accent-ink); background: var(--accent); box-shadow: var(--shadow-sm); }
+nav.suite a.off { opacity: .55; cursor: default; }
+header.top .ver { flex: 1; text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.themebtn::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+@media (max-width: 860px) {
+  header.top { flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
+  .brand { flex: 1; }
+  header.top .ver { display: none; }
+  nav.suite { order: 3; flex: 1 1 100%; margin: 0; }
+  nav.suite a { flex: 1; text-align: center; padding: 6px 6px; }
+}
+
+/* page hero */
+.hero { margin: 4px 0 24px; }
+.eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); }
+.hero h2, h2.display { margin: 0 0 8px; font: 600 32px/1.15 var(--display); font-variant-numeric: lining-nums; letter-spacing: .1px; color: var(--ink); }
+.lede, p.lead { margin: 0 0 16px; max-width: 70ch; color: var(--muted); font-size: 15.5px; }
+.hero .lede { margin: 0; }
+@media (max-width: 600px) { .hero h2, h2.display { font-size: 26px; } }
+
+/* tabs: pills that wrap onto more rows when narrow */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
+.tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 15px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; transition: color .15s, background .15s, border-color .15s; }
+.tabs button:hover { color: var(--ink); background: var(--panel2); }
+.tabs button[aria-selected="true"] { color: var(--accent-hi); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+
+/* card */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025), var(--shadow-sm); }
+.card h2, .card h3 { margin-top: 0; }
+h2 { font: 600 22px/1.25 var(--display); font-variant-numeric: lining-nums; margin: 0 0 10px; color: var(--ink); }
+h3 { font-size: 16px; font-weight: 650; margin: 18px 0 8px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 7px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--panel2); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s; }
+.btn:hover:not(:disabled) { background: var(--panel3); border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.primary { background: var(--accent) linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0)); border-color: transparent; color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent); }
+.btn.primary:hover:not(:disabled) { background-color: var(--accent-hi); border-color: transparent; }
+.btn.danger { color: var(--bad); }
+.btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 12%, var(--panel2)); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn.small { min-height: 30px; padding: 4px 12px; font-size: 13px; border-radius: 8px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* inputs */
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea { width: 100%; min-height: 40px; padding: 8px 12px; background: var(--field); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--ink); transition: border-color .15s, box-shadow .15s; }
+input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input:disabled, select:disabled, textarea:disabled { opacity: .6; cursor: not-allowed; }
+::placeholder { color: var(--muted); opacity: .75; }
+select { appearance: none; padding-right: 34px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-size: 5px 5px; background-repeat: no-repeat; background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%; }
+select option { background: var(--panel); color: var(--ink); }
+input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
+input[type="checkbox"] { width: 16px; height: 16px; vertical-align: -3px; }
+.hint { color: var(--muted); font-size: 13px; margin: 2px 0 8px; max-width: 75ch; }
+.err { color: var(--bad); font-size: 13px; font-weight: 600; margin-top: 4px; }
+.err:empty { display: none; }
+.muted { color: var(--muted); }
+
+/* badge (a small label) */
+.badge { display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 700; line-height: 1.5; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); text-transform: uppercase; letter-spacing: .6px; white-space: nowrap; vertical-align: middle; }
+.badge.quick, .badge.own { color: var(--accent-hi); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+
+/* notice: a calm block with a coloured edge */
+.notice { position: relative; margin: 0 0 14px; padding: 12px 14px 12px 18px; border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); }
+.notice::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--warn); }
+.notice.bad { border-color: color-mix(in srgb, var(--bad) 32%, transparent); background: color-mix(in srgb, var(--bad) 8%, var(--panel)); }
+.notice.bad::before { background: var(--bad); }
+.notice.ok { border-color: color-mix(in srgb, var(--ok) 30%, transparent); background: color-mix(in srgb, var(--ok) 7%, var(--panel)); }
+.notice.ok::before { background: var(--ok); }
+
+/* toasts: top right under the header, a dot says the kind */
+#toasts { position: fixed; right: 20px; top: 76px; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-width: min(400px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow-lg); font-size: 14px; animation: aot3-in .18s var(--ease); }
+.toast::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+.toast.bad::before { background: var(--bad); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 20%, transparent); }
+.toast.warn::before { background: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 20%, transparent); }
+@keyframes aot3-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+
+/* details used as a quiet accordion */
+details.help { margin: 12px 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+details.help > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 20px; cursor: pointer; font-weight: 650; border-radius: var(--radius); }
+details.help > summary::-webkit-details-marker { display: none; }
+details.help > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); transition: transform .15s; }
+details.help[open] > summary::before { transform: rotate(45deg); }
+details.help > summary:hover { background: var(--panel2); }
+details.help > :not(summary) { margin-left: 20px; margin-right: 20px; }
+details.help ul { padding-left: 20px; color: var(--muted); }
+details.help p { color: var(--muted); max-width: 80ch; }
+details.help[open] { padding-bottom: 8px; }
+
+.inline-confirm { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.empty { padding: 32px 24px; color: var(--muted); text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; } }
+/* core: end */
+
+/* hotkeys page */
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 24px 72px; }
+.ctrl { display: inline-flex; align-items: center; gap: 8px; margin: 18px 0 0; padding: 6px 14px 6px 12px; font-size: 13px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; }
+.ctrl:empty { display: none; }
+.ctrl::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ctrl b { color: var(--ink); font-weight: 650; }
+#mods { margin-top: 8px; }
+.card { padding: 6px 22px 8px; }
+.cardhead { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 16px 0 14px; }
+.cardhead h2 { margin: 0; font-size: 22px; }
+.cardhead .desc { flex: 1; min-width: 220px; color: var(--muted); font-size: 14px; }
+.act { display: grid; grid-template-columns: minmax(190px, 1.25fr) minmax(200px, 1fr) minmax(200px, 1fr) auto; gap: 12px 14px; padding: 16px 0; border-top: 1px solid var(--line); align-items: start; }
+.name { font-weight: 650; font-size: 15px; }
+.act .badge { margin-left: 8px; }
+.badge.held { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); animation: aot3-pulse 1.2s ease-in-out infinite; }
+@keyframes aot3-pulse { 50% { box-shadow: 0 0 0 4px var(--accent-soft); } }
+.act .hint { margin: 4px 0 0; }
+.dev[data-dev] { padding: 10px 12px 12px; background: color-mix(in srgb, var(--panel2) 55%, transparent); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.dev .devname { margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 10px; min-height: 32px; color: var(--muted); }
+kbd.chip { display: inline-block; min-width: 30px; padding: 6px 9px; text-align: center; font: 600 13px/1 var(--mono); color: var(--ink); background: linear-gradient(180deg, var(--panel3), var(--panel2)); border: 1px solid var(--line-strong); border-bottom-width: 3px; border-radius: 7px; box-shadow: var(--shadow-sm); }
+.none { color: var(--muted); font-style: italic; font-size: 14px; }
+.src { margin-left: 4px; padding: 1px 8px; font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.wait { padding: 10px 12px; font-size: 14px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; animation: aot3-pulse 1.6s ease-in-out infinite; }
+.wait .tick { margin: 2px 0 8px; color: var(--accent-hi); font-weight: 700; font-variant-numeric: tabular-nums; }
+.note { color: var(--warn); font-size: 13px; margin-top: 6px; }
+.note:empty { display: none; }
+.okline { color: var(--ok); font-size: 13px; margin-top: 4px; }
+.okline:empty { display: none; }
+.act > .dev:last-child { align-self: center; }
+@media (max-width: 900px) {
+  .act { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .act > div:first-child { grid-column: 1 / -1; }
+  .act > .dev:last-child { grid-column: 1 / -1; align-self: start; }
+}
+@media (max-width: 600px) {
+  .wrap { padding: 24px 16px 56px; }
+  .card { padding: 4px 16px 8px; }
+  .act { grid-template-columns: minmax(0, 1fr); }
+  .cardhead h2, .cardhead .desc { flex: 1 1 100%; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.8 5.6v5.9c0 4.4 3 8.1 7.2 9.7 4.2-1.6 7.2-5.3 7.2-9.7V5.6z"></path><path d="M8.7 8.5l6.6 6.6M15.3 8.5l-6.6 6.6"></path></svg></span>
+    <h1><span class="pre">AOT3</span> Hotkeys</h1>
+  </div>
+  <nav class="suite" id="suite" aria-label="AOT3 pages">
+    <a data-suite="companions">Companions</a>
+    <a data-suite="settings">Settings</a>
+    <a data-suite="gateway">AI providers</a>
+    <a data-suite="hotkeys">Hotkeys</a>
+  </nav>
+  <span class="ver" id="ver"></span>
+  <button class="btn small ghost themebtn" id="themebtn" type="button" title="Switch between the dark and the light look">Look: dark</button>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <p class="eyebrow">Keys and buttons</p>
+    <h2>Every action, one place</h2>
+    <p class="lede">Every AOT3 mod lists its actions here. A key or a controller button runs an action while the game, its overlay or this page is in front. Hotkeys only reads your keys. It never blocks them, so the game still sees every key you press.</p>
+    <p class="ctrl" id="ctrl"></p>
+  </div>
+  <div id="topnote"></div>
+  <div id="mods" aria-live="off"><noscript>This page needs JavaScript.</noscript></div>
+  <details class="help" id="rules">
+    <summary>Keys and buttons you cannot use</summary>
+    <div id="ruleslist"></div>
+  </details>
+  <details class="help">
+    <summary>About controllers and Steam Input</summary>
+    <p>The game may take its controller input through Steam Input. Hotkeys reads the controller through XInput, so it works while the pad is connected in XInput mode, for example a wired or wireless Xbox style pad, or when Steam Input is off for AOT3 or set to Xbox configuration support. If Steam turns the pad into something else, Hotkeys may not see it. The line near the top of this page says whether a controller is seen at all.</p>
+    <p>To bind a combination, press Change, then hold the buttons together and let go. For example hold Back and press A to get Back+A. Single face buttons, bumpers, triggers and the pad's directions are refused on their own because the game uses them. Hold Back with them instead.</p>
+  </details>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script nonce="__NONCE__">
+"use strict";
+(function () {
+var TOKEN = document.querySelector('meta[name="hotkeys-token"]').content;
+var data = null;
+var sig = "";
+var cap = null;        // the Change that is waiting: {mod, action, dev, left, timer}
+var confirming = null; // "mod" or "mod/action" while an inline confirm is shown
+var topTag = "";
+
+function h(tag, props) {
+  var e = document.createElement(tag);
+  props = props || {};
+  Object.keys(props).forEach(function (k) {
+    var v = props[k];
+    if (v === null || v === undefined || v === false) return;
+    if (k === "text") e.textContent = v;
+    else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+    else if (k === "disabled" || k === "hidden") e[k] = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  });
+  var add = function (c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(add); return; }
+    e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  };
+  for (var i = 2; i < arguments.length; i++) add(arguments[i]);
+  return e;
+}
+function $(s, r) { return (r || document).querySelector(s); }
+function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); return e; }
+function enc(s) { return encodeURIComponent(s); }
+function keep(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; }
+
+function api(method, path, body) {
+  var opt = {method: method, headers: {"X-Hotkeys-Token": TOKEN}};
+  if (method === "POST") { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body || {}); }
+  return fetch(path, opt).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (d) {
+      if (!r.ok) {
+        var err = new Error(d.message || ("Something went wrong (HTTP " + r.status + ")."));
+        err.status = r.status; err.data = d;
+        throw err;
+      }
+      if (topTag === "offline") showTop("");
+      return d;
+    });
+  }, function () {
+    var err = new Error("The hotkeys service is not running any more.");
+    err.status = 0; err.data = {};
+    showTop("The hotkeys service is not running any more. Start it again, then reload this page.", "bad", "offline");
+    throw err;
+  });
+}
+function showTop(text, kind, tag) {
+  var b = $("#topnote");
+  topTag = text ? (tag || "") : "";
+  clear(b);
+  if (text) b.appendChild(h("div", {class: "notice " + (kind || ""), role: "alert", text: text}));
+}
+function toast(text, kind) {
+  var t = h("div", {class: "toast " + (kind || ""), text: text});
+  $("#toasts").appendChild(t);
+  setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, kind === "bad" ? 9000 : 3500);
+}
+
+// ---------------------------------------------------------------- rendering
+function cellKey(mod, action, dev) { return mod + "/" + action + "/" + dev; }
+function findCell(mod, action, dev) {
+  var k = cellKey(mod, action, dev);
+  var all = document.querySelectorAll(".dev");
+  for (var i = 0; i < all.length; i++) if (all[i].getAttribute("data-cell") === k) return all[i];
+  return null;
+}
+
+function devCell(mod, a, dev) {
+  var rec = a[dev];
+  var word = dev === "key" ? "Keyboard" : "Controller";
+  var cell = h("div", {class: "dev", "data-dev": dev, "data-cell": cellKey(mod.mod, a.id, dev)});
+  cell.appendChild(h("div", {class: "devname", text: word}));
+  if (cap && cap.mod === mod.mod && cap.action === a.id && cap.dev === dev) {
+    var prompt = dev === "key" ? "Press the key or combination now. Esc cancels." : "Press the button, or hold a combination and let go. B cancels.";
+    cell.appendChild(h("div", {class: "wait", role: "status"},
+      h("div", {text: prompt}),
+      h("div", {class: "tick", "data-role": "tick", text: cap.left + " seconds left"}),
+      h("div", {class: "row"}, h("button", {class: "btn small", type: "button", "data-act": "cancel", onclick: cancelCapture, text: "Cancel"}))));
+    cell.appendChild(h("div", {class: "err", role: "alert", "data-role": "err"}));
+    return cell;
+  }
+  var chips = h("div", {class: "chips"});
+  if (rec.binding) {
+    rec.binding.split("+").forEach(function (part, i) {
+      if (i) chips.appendChild(document.createTextNode("+"));
+      chips.appendChild(h("kbd", {class: "chip", text: part}));
+    });
+  } else {
+    chips.appendChild(h("span", {class: "none", text: rec.source === "cleared" ? "Cleared" : "Not set"}));
+  }
+  if (rec.source === "you" && rec.binding) chips.appendChild(h("span", {class: "src", text: "your choice"}));
+  else if (rec.source === "default" && rec.binding) chips.appendChild(h("span", {class: "src", text: "default"}));
+  cell.appendChild(chips);
+  cell.appendChild(h("div", {class: "row"},
+    h("button", {class: "btn small", type: "button", "data-act": "change", disabled: !!cap, onclick: function () { startCapture(mod.mod, a.id, dev); }, text: "Change"}),
+    h("button", {class: "btn small", type: "button", "data-act": "clear", disabled: !!cap || !rec.binding, onclick: function () { clearOne(mod.mod, a, dev); }, text: "Clear"})));
+  cell.appendChild(h("div", {class: "note", "data-role": "note", text: rec.note || ""}));
+  cell.appendChild(h("div", {class: "err", role: "alert", "data-role": "err"}));
+  return cell;
+}
+
+function actionRow(mod, a) {
+  var key = mod.mod + "/" + a.id;
+  var confirm = confirming === key;
+  var right = h("div", {class: "dev"});
+  if (confirm) {
+    right.appendChild(h("div", {class: "inline-confirm"},
+      h("span", {text: "Put the default back?"}),
+      h("button", {class: "btn small primary", type: "button", "data-act": "default-yes", onclick: function () { confirming = null; restore(mod.mod, a.id); }, text: "Yes"}),
+      h("button", {class: "btn small", type: "button", "data-act": "default-no", onclick: function () { confirming = null; draw(); }, text: "Cancel"})));
+  } else {
+    right.appendChild(h("button", {class: "btn small", type: "button", "data-act": "default", disabled: !!cap, onclick: function () { confirming = key; draw(); }, text: "Default"}));
+  }
+  return h("div", {class: "act", "data-mod": mod.mod, "data-action": a.id},
+    h("div", {},
+      h("span", {class: "name", text: a.label}),
+      h("span", {class: "badge", text: a.kind === "hold" ? "Hold" : "Tap"}),
+      a.held ? h("span", {class: "badge held", text: "Pressed now"}) : null,
+      h("div", {class: "hint", text: a.help || ""}),
+      a.delivery && !a.delivery.ok ? h("div", {class: "note", text: "The mod did not take the last press. " + a.delivery.message}) : null),
+    devCell(mod, a, "key"),
+    devCell(mod, a, "pad"),
+    right);
+}
+
+function modCard(mod) {
+  var confirm = confirming === mod.mod;
+  var tools = confirm
+    ? h("span", {class: "inline-confirm"},
+        h("span", {text: "Put every key of " + mod.title + " back to its default?"}),
+        h("button", {class: "btn small primary", type: "button", "data-act": "mod-defaults-yes", onclick: function () { confirming = null; restore(mod.mod, null); }, text: "Yes"}),
+        h("button", {class: "btn small", type: "button", "data-act": "mod-defaults-no", onclick: function () { confirming = null; draw(); }, text: "Cancel"}))
+    : h("button", {class: "btn small", type: "button", "data-act": "mod-defaults", disabled: !!cap, onclick: function () { confirming = mod.mod; draw(); }, text: "Restore defaults"});
+  return h("section", {class: "card", "data-mod": mod.mod},
+    h("div", {class: "cardhead"}, h("h2", {text: mod.title}), h("span", {class: "desc", text: mod.description || ""}), tools),
+    mod.warnings && mod.warnings.length ? h("div", {class: "note", text: mod.warnings.join(" ")}) : null,
+    mod.actions.map(function (a) { return actionRow(mod, a); }));
+}
+
+function draw() {
+  var box = clear($("#mods"));
+  if (!data) return;
+  if (!data.mods.length) {
+    box.appendChild(h("div", {class: "card empty", text: "No mod has declared any hotkeys yet. A mod adds a hotkeys.json file to its folder. See the README of AOT3 Hotkeys."}));
+  }
+  data.mods.forEach(function (m) { box.appendChild(modCard(m)); });
+  if (data.problems && data.problems.length) {
+    var d = h("details", {class: "help", "data-role": "problems"}, h("summary", {text: "Files with problems (" + data.problems.length + ")"}));
+    data.problems.forEach(function (p) { d.appendChild(h("p", {text: p.path + ": " + p.errors.join(" ")})); });
+    box.appendChild(d);
+  }
+  $("#ctrl").textContent = "";
+  $("#ctrl").appendChild(h("b", {text: "Controller: "}));
+  $("#ctrl").appendChild(document.createTextNode((data.pad && data.pad.message) || "unknown"));
+}
+
+function load(force) {
+  return api("GET", "/actions").then(function (d) {
+    var s = JSON.stringify(d);
+    if (!force && s === sig) return;
+    sig = s; data = d;
+    if (!cap) draw();
+  }, function () {});
+}
+
+// ---------------------------------------------------------------- actions
+function setErr(mod, action, dev, text) {
+  var c = findCell(mod, action, dev);
+  var e = c && $('[data-role="err"]', c);
+  if (e) e.textContent = text || "";
+}
+
+function startCapture(mod, action, dev) {
+  if (cap) return;
+  confirming = null;
+  cap = {mod: mod, action: action, dev: dev, left: 10, timer: null};
+  draw();
+  cap.timer = setInterval(function () {
+    if (!cap) return;
+    cap.left = Math.max(0, cap.left - 1);
+    var c = findCell(cap.mod, cap.action, cap.dev);
+    var t = c && $('[data-role="tick"]', c);
+    if (t) t.textContent = cap.left + " second" + (cap.left === 1 ? "" : "s") + " left";
+  }, 1000);
+  var mine = cap;
+  api("POST", "/capture?mod=" + enc(mod) + "&action=" + enc(action) + "&device=" + dev).then(function (r) {
+    endCapture(mine);
+    if (r.cancelled) { toast(r.message); draw(); return; }
+    toast(r.message);
+    (r.warnings || []).forEach(function (w) { toast(w); });
+    load(true).then(function () { var c = findCell(mod, action, dev); var n = c && $('[data-role="note"]', c); if (n && r.warnings && r.warnings.length) n.textContent = r.warnings.join(" "); });
+  }, function (err) {
+    endCapture(mine);
+    draw();
+    setErr(mod, action, dev, err.message);
+    load(true).then(function () { setErr(mod, action, dev, err.message); });
+  });
+}
+function endCapture(mine) {
+  if (cap === mine) { clearInterval(cap.timer); cap = null; }
+}
+function cancelCapture() {
+  if (!cap) return;
+  api("POST", "/capture/cancel", {}).catch(function () {});
+}
+
+function clearOne(mod, a, dev) {
+  api("POST", "/clear?mod=" + enc(mod) + "&action=" + enc(a.id) + "&device=" + dev, {}).then(function (r) {
+    toast(r.message);
+    return load(true);
+  }, function (err) { toast(err.message, "bad"); });
+}
+function restore(mod, action) {
+  var path = "/defaults?mod=" + enc(mod) + (action ? "&action=" + enc(action) : "");
+  api("POST", path, {}).then(function (r) {
+    toast(r.message);
+    return load(true);
+  }, function (err) { toast(err.message, "bad"); });
+}
+
+// while a Change waits, the page keeps every key to itself: F5, F6, F7 and friends must not reload the page or move focus
+["keydown", "keypress", "keyup"].forEach(function (t) {
+  document.addEventListener(t, function (e) {
+    if (cap) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+});
+
+// ---------------------------------------------------------------- links to the other AOT3 pages (the same code in all four pages)
+// A page links only to an address it was handed, by its own service or by the AOT3 page that opened it. It never guesses one.
+var SUITE = ["companions", "settings", "gateway", "hotkeys"];
+function suiteOk(u) { return typeof u === "string" && u.length < 400 && /^http:\/\/127\.0\.0\.1:\d{2,5}\/\?t=[\w.~-]+$/.test(u); }
+function suite(self, seed) {
+  try {
+    var stored = {}, got = {}, out = {};
+    try { stored = JSON.parse(sessionStorage.getItem("aot3-suite") || "{}") || {}; } catch (e) { stored = {}; }
+    var hm = /[#&]aot3=([^&]*)/.exec(location.hash || "");
+    if (hm) {
+      try { got = JSON.parse(decodeURIComponent(hm[1])) || {}; } catch (e) { got = {}; }
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    SUITE.forEach(function (k) { [stored[k], got[k], (seed || {})[k]].forEach(function (u) { if (suiteOk(u)) out[k] = u; }); });
+    var here = location.origin + location.pathname + location.search;
+    if (suiteOk(here)) out[self] = here;
+    try { sessionStorage.setItem("aot3-suite", JSON.stringify(out)); } catch (e) { /* storage may be blocked */ }
+    var pass = "#aot3=" + encodeURIComponent(JSON.stringify(out));
+    Array.prototype.forEach.call(document.querySelectorAll("[data-suite]"), function (a) {
+      var k = a.getAttribute("data-suite");
+      if (k === self) { a.setAttribute("aria-current", "page"); a.removeAttribute("href"); return; }
+      if (out[k]) { a.href = out[k] + pass; a.classList.remove("off"); a.removeAttribute("aria-disabled"); a.title = "Open " + a.textContent; }
+      else { a.removeAttribute("href"); a.classList.add("off"); a.setAttribute("aria-disabled", "true"); a.title = "Not linked yet. Open this page once from its own mod and the link shows up here."; }
+    });
+  } catch (e) { /* the links between pages are only a convenience */ }
+}
+
+// ---------------------------------------------------------------- start
+suite("hotkeys");
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  $("#themebtn").textContent = "Look: " + t;
+  keep("hotkeys-theme", t);
+}
+$("#themebtn").addEventListener("click", function () { setTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light"); });
+setTheme(keep("hotkeys-theme") === "light" ? "light" : "dark");
+
+function drawRules(r) {
+  var box = clear($("#ruleslist"));
+  var keys = h("ul", {});
+  r.keys.forEach(function (k) { keys.appendChild(h("li", {text: k.reason})); });
+  box.appendChild(h("p", {text: "The game and its overlay already use these keys, so a hotkey cannot sit on them."}));
+  box.appendChild(keys);
+  var mods = h("ul", {});
+  Object.keys(r.modifiers).forEach(function (m) { mods.appendChild(h("li", {text: m + ": " + r.modifiers[m]})); });
+  box.appendChild(h("p", {text: "Shift, Ctrl and Alt may be part of a combination, with these cautions."}));
+  box.appendChild(mods);
+  var win = h("ul", {});
+  r.windows.forEach(function (w) { win.appendChild(h("li", {text: w})); });
+  box.appendChild(h("p", {text: "Windows and Steam keep these for themselves."}));
+  box.appendChild(win);
+  var pad = h("ul", {});
+  r.pad.forEach(function (b) { pad.appendChild(h("li", {text: b.reason})); });
+  box.appendChild(h("p", {text: "On the controller these buttons cannot be used alone."}));
+  box.appendChild(pad);
+}
+
+api("GET", "/health").then(function (hh) { $("#ver").textContent = "Version " + hh.version; }, function () {});
+api("GET", "/rules").then(drawRules, function () {});
+load(true);
+setInterval(function () { if (!cap && !confirming) load(false); }, 3000);
+})();
+</script>
+</body>
+</html>

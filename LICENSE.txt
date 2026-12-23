@@ -1,0 +1,23 @@
+AOT3 Mod Set License, version 1.0
+
+Copyright (c) 2026 Alystria AI. All rights reserved, except as stated below.
+
+The AOT3 mod set is AOT3 Mod Loader, AOT3 Launcher, AOT3 Hook, AOT3 Game State, AOT3 Events, AOT3 Hotkeys, AOT3 Menu, AOT3 Settings, AOT3 Overlay, AOT3 AI Companions (with its voice pack), AOT3 AI Gateway, AOT3 AI Plugin, AOT3 Voice and AOT3 Support (each a "Mod", together the "Mods").
+
+1. What you may do without asking.
+   a. Download, install and play the Mods with Attack on Titan 3, read and study their source code and documentation, and change your own installed copy for your own use.
+   b. Make and publish mods that list one or more of the Mods as a requirement and use their documented interfaces, or change or extend how they work (add-ons, patches, overrides, content packs, new characters or features), as long as players still get the Mods themselves from their official pages, your mod ships only the files your change needs and not a repack of a whole Mod, and you do not present a Mod as your own work.
+
+2. Everything else needs permission. Any other copying or reuse needs prior written permission from Alystria AI. That includes:
+   a. copying, reusing, adapting or porting the Mods' source code, documentation, data, prompts, character profiles or other files into a mod, program, tool or service that does not require the Mods, for Attack on Titan 3 or any other game;
+   b. uploading, mirroring, repacking or selling a Mod, or a modified version of it as a whole;
+   c. offering a Mod, or a service based on it, to other people.
+   To ask, contact Alystria AI through the Mods' Nexus Mods page or GitHub repository. Permission is given case by case and only in writing.
+
+3. Official pages. The Mods are published by Alystria AI on their Nexus Mods page and the files it links to. A public source repository is there to read, not a permission to copy beyond section 1.
+
+4. Third-party materials. This license does not replace the licenses of Python and the Python packages the Mods use, Kyutai Pocket TTS and its model weights, the voice clips in the voice pack (VCTK, EARS, Expresso and donated voices, some under CC BY-NC 4.0), the speech recognition and language model services, fonts, or any other third-party material. Their own licenses and service terms continue to apply (see each Mod's README and the voice pack credits). Attack on Titan 3, its characters, story, models, animations, audio, voice recordings and other game assets remain the property of their respective rights holders and are not licensed under this document. No rights are granted to Alystria AI or Attack on Titan names, logos or trademarks.
+
+5. No warranty. The Mods are provided "as is", without warranty of any kind, express or implied. To the fullest extent permitted by law, Alystria AI is not liable for damages arising from their use.
+
+This is not an open-source license.
