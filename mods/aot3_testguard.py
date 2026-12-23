@@ -46,6 +46,7 @@ ENABLED = os.environ.get("AOT3_TESTGUARD", "1") != "0"
 VIOLATIONS = []                 # (path, how it was reached), in the order they happened
 _lock = threading.Lock()
 _TMP_ROOT = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
+DEAD_PORT = 1            # nobody listens here: refused at once, where Windows itself tries a closed port for 2 s
 SERVICE_PORTS = frozenset(list(range(8795, 8806)) + [8766])     # 8805 is the Mod Loader window
 BLOCKED = []                    # (host, port) of every refused connection
 _LOOPBACK = {"127.0.0.1", "localhost", "::1", "0.0.0.0", ""}
@@ -145,6 +146,8 @@ def _hook(event, args):
                 _refuse(args[1], "copy a file")
         elif event == "socket.connect":
             addr = args[1]
+            if isinstance(addr, tuple) and len(addr) >= 2 and addr[0] in _LOOPBACK and addr[1] == DEAD_PORT:
+                raise ConnectionRefusedError(10061, "nobody listens on this port")
             if isinstance(addr, tuple) and len(addr) >= 2 and addr[0] in _LOOPBACK and addr[1] in SERVICE_PORTS:
                 with _lock:
                     BLOCKED.append((addr[0], addr[1]))
