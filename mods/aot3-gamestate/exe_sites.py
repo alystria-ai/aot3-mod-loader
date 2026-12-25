@@ -20,7 +20,7 @@ BUILD_SECTIONS = (
 )
 
 # the table the search after a game update uses (find_table.h in AOT3 Hook): Game State reads only a result of this one
-FIND_TABLE_ID = 0x62eeda4b36ae1a96
+FIND_TABLE_ID = 0xd2bd41c3189d1aa5
 
 # feature name -> bit, in the order they are listed to the player
 FEATURES = (
@@ -32,6 +32,7 @@ FEATURES = (
     ('pause', 0x20, 'talk pause through the pause menu'),
     ('freeze', 0x40, 'talk pause without a menu (AOT3 AI plugin)'),
     ('identity', 0x80, "the game's own names for the characters"),
+    ('speed', 0x100, 'the game speed (slow motion)'),
 )
 
 # (name, features, rva, length, kind, expected bytes as hex)   kind: code = the bytes, ptrs = 8 byte rvas
@@ -52,6 +53,8 @@ SITES = (
      'e0081000000000007004600000000000800460000000000040344f0300000000'),
     ('identity.actor', 0x80, 0x3403610, 96, 'code',
      '488b05713fb600488b90286601004885d2744d488b80386601004803d2807cd0f900743c488b44d0f04885c07432488b40104885c07429488b00488b908000000033c04885d2741a41b8bc02000066413bc8730e0fb7c1488b84c290050000c3'),
+    ('speed.getscale', 0x100, 0x34021f0, 88, 'code',
+     '488b0d9153b600488b81286601004885c07445488b89386601004803c0807cc1f9007434488b4cc1f04885c9742a488b41104885c07421488b00488b48504885c97415488d81903d00004885c07409f30f1081383e0000c3'),
     ('freeze.getdt', 0x40, 0x3408140, 32, 'code',
      '4883ec28488b153df4b500f30f104a6884c97440448b82680500004c8d0dfa53'),
     ('freeze.latch', 0x40, 0x33715a0, 32, 'code',

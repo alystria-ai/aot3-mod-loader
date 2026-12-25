@@ -620,7 +620,7 @@ OLD = {
     "lip.vt.face": 0x3b20bd0, "lip.update.fade": 0x2a63a8c, "lip.update.fadew": 0x2a63ad7, "lip.faceupdate": 0x2a64bd0, "freeze.getdt": 0x3407fb0,
     "freeze.latch": 0x3371d50, "follow.teamup": 0x3395b00, "follow.splitup": 0x3395d80, "follow.nowarp.pos": 0x3b13080, "follow.nowarp.rot": 0x3b13040,
     "follow.people": 0x3356a50, "units.vtable": 0x3cbeb18, "save.root": 0x33cae10, "bonds.level.entry": 0x329a880, "bonds.level.slot": 0x329a8c0,
-    "pause.setworld": 0x336a900, "pause.enter": 0x34f31d0, "pause.vtable": 0x3c9f500, "identity.actor": 0x3403480, "follow.menu": 0x326ef4b,
+    "pause.setworld": 0x336a900, "pause.enter": 0x34f31d0, "pause.vtable": 0x3c9f500, "identity.actor": 0x3403480, "speed.getscale": 0x3402060, "follow.menu": 0x326ef4b,
     "patch.pause_state5": 0x332fe8e - 15, "patch.suspend_guard": 0x33294e0 - 15, "patch.dispatch_activate": 0x05ff356 - 15, "patch.flag_store": 0x34e792d - 15,
     "save.root.ptr": 0x3f675d8, "people.ptr": 0x3f675a0, "subtitle.log.ptr": 0x3f9af18}
 NEW = {n: r for n, _, r, _, _, _ in make_sites.ai_sites()}

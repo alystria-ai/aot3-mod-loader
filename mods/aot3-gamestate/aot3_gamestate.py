@@ -19,6 +19,8 @@ HTTP API on 127.0.0.1:8797 (JSON):
                                    version in which AOT3 Hook found the places again, foundsites.py, with "live_checks", what
                                    the running game confirmed, liveproof.py): a patched
                                    exe keeps every feature whose spots still match (also in /health)
+  GET  /speed?slow=0&wait=20       slow motion without polling: the answer comes as soon as the game is slow (slow=1: no longer slow), or
+                                   after wait seconds (25 at most): {"time_scale", "slow", "lowest", "time"} (gamespeed.py)
   GET  /characters                 nearby characters, nearest first, with names when known. Each has "id_source" (manual, game, task
                                    or null), and for a unit the game named "name_id", "game_label", "game_kind", "cast"
                                    and "voice_id", plus "gender" ("male", "female" or null, only for a generic, unknown or named person and the later cast,
@@ -69,6 +71,7 @@ import targetpick  # noqa: E402  who F6 talks to: the choice among the people ne
 import memscan as ms  # noqa: E402
 import savestate  # noqa: E402  the live save data root: mission id, time of day, play time, objective marker
 import memstate  # noqa: E402  the screen kind from the game state stack (and the character quest record)
+import gamespeed  # noqa: E402  the speed of the game world (slow motion)
 import talkpause  # noqa: E402  the game's pause menu while the player talks (POST /pause, /resume)
 import exeguard  # noqa: E402  patch spot check of AOT3.exe: a patched exe keeps what its patch did not touch
 import liveproof  # noqa: E402  another game version: the unit fields are confirmed in the running game before they are used
@@ -950,6 +953,7 @@ def start_game(h, p, first=True):
     proc.update(h=h if mem_ok else None, pid=p if mem_ok else None)
     saver = make_save_reader(h, rep, full)
     screen_mem["reader"] = make_screen_reader(h, rep, full)
+    speed_mem["reader"] = gamespeed.SpeedReader(lambda addr, size: ms.read(h, addr, size), aot_mem._exe_base(h)) if full and rep.has("speed") else None
     make_identity_reader(h, rep, mem_ok, p)
     set_names_session(process_key(p) if mem_ok else None)
     with lock:
@@ -1093,7 +1097,7 @@ def memory_loop():
                 target_keeper.forget()   # a held unit address means nothing in another game process
                 talk.game_gone()
                 live_reset()   # the game stopped: the lines, the gas and the area are forgotten
-                screen_mem["reader"] = None
+                screen_mem["reader"] = speed_mem["reader"] = None
                 h, pid, saver, rep = None, None, None, None
                 time.sleep(2)
                 continue
@@ -1334,6 +1338,7 @@ MARKER_PROVEN = False     # distance_m is told only once the HUD's objective mar
 NO_MARKER_STAGES = (30,) # stages whose objective marker is not found (L44: Corps Headquarters keeps the old field markers), distance_m is null there
 GAS_FRESH_S = 2.0      # a gas reading older than this is not told (the unit pass stopped, or a load)
 screen_mem = {"reader": None}   # the memstate.ScreenMemory of this game process, None without a game or on an exe that was not checked
+speed_mem = {"reader": None}    # the gamespeed.SpeedReader of this game process, read only when somebody asks
 kind_lock = threading.Lock()
 
 
@@ -1726,6 +1731,8 @@ def perf_snapshot(now=None):
 
 def snapshot():
     now = time.time()
+    speed = speed_mem["reader"]
+    time_scale = speed.read() if speed else None
     with lock:
         screen = dict(S["screen"])
         area = dict(S["area"])
@@ -1740,7 +1747,7 @@ def snapshot():
                               voice2_id=g.get("voice2_id"), actor_slot=g.get("slot")))
         out = {"version": VERSION, "game": S["game"], "time": now, "screen": screen,
                "player": dict(S["player"]), "characters": chars, "lines": list(S["lines"]),
-               "camera_yaw_deg": S["camera_yaw_deg"], "build": S.get("build"), "exe": S.get("exe"), "errors": list(S["errors"])[-5:],
+               "time_scale": time_scale, "camera_yaw_deg": S["camera_yaw_deg"], "build": S.get("build"), "exe": S.get("exe"), "errors": list(S["errors"])[-5:],
                "camera": ({k: v for k, v in S["camera"].items() if k != "at"} | {"age_s": round(now - S["camera"]["at"], 1)}
                           if S.get("camera") else None),
                "aim": dict(S["aim"]) if S.get("aim") else None,
@@ -1933,6 +1940,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(*route(self, q))
         if u.path == "/pause":
             return self.send(200, talk.status())
+        if u.path == "/speed":
+            try:
+                slow, wait = q.get("slow", "0") == "1", float(q.get("wait", 0))
+            except ValueError:
+                return self.send(400, {"error": "wait must be a number of seconds"})
+            v, low = gamespeed.wait_for(lambda: speed_mem["reader"], slow, wait)
+            return self.send(200, {"time_scale": v, "slow": gamespeed.is_slow(v), "lowest": low, "time": time.time()})
         if u.path not in ("/health", "/state", "/characters", "/target"):
             return self.send(404, {"error": "unknown path"})
         # The answer is the published snapshot (see publish_loop): it never waits for the lock, a scan or the screen reading

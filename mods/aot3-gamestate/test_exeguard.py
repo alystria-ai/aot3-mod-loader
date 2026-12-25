@@ -274,7 +274,7 @@ STOCK_SHA = next(iter(ag.SUPPORTED_EXE))
 # here its result file is written by hand from the known addresses.
 OLD_EXE = os.path.join(ROOT, "fullgame", "AOT3-1.02-7025ed92.exe")
 OLD_AT = {"units.vtable": 0x3cbeb18, "save.root": 0x33cae10, "bonds.level.entry": 0x329a880, "bonds.level.slot": 0x329a8c0, "pause.setworld": 0x336a900,
-          "pause.enter": 0x34f31d0, "pause.vtable": 0x3c9f500, "identity.actor": 0x3403480, "freeze.getdt": 0x3407fb0, "freeze.latch": 0x3371d50}
+          "speed.getscale": 0x3402060, "pause.enter": 0x34f31d0, "pause.vtable": 0x3c9f500, "identity.actor": 0x3403480, "freeze.getdt": 0x3407fb0, "freeze.latch": 0x3371d50}
 OLD_ROOT, OLD_LOG = 0x3F675D8, 0x3F9AF18
 OLD_PROOFS = {}
 
@@ -436,14 +436,14 @@ class AnotherGameVersionTests(unittest.TestCase):
         _, saver, rep = ag.start_game("h", 4242)
         self.assertIsNone(saver)
         self.assertIn("expected 0x", rep.why_off("save"))
-        off = ["units", "camera", "aim", "save", "bonds", "pause", "freeze", "identity"]
+        off = eg.FEATURE_ORDER
         self.leave(root=0)
         _, saver, rep = ag.start_game("h", 4242)
         self.assertIsNone(saver)
         self.assertEqual((rep.build, rep.features_off()), ("differs", off))
 
     def test_an_address_is_used_only_when_the_code_of_the_game_names_it(self):
-        everything = ["units", "camera", "aim", "save", "bonds", "pause", "freeze", "identity"]
+        everything = eg.FEATURE_ORDER
         # the result is whole and for this exe and table, only the save root is 8 bytes further: nothing else would notice
         self.leave(root=OLD_ROOT + 8)
         mem_ok, saver, rep = ag.start_game("h", 4242)

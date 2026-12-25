@@ -5,8 +5,8 @@ foundsites.py looks at them in the running game itself: a function counts only w
 addresses left out, they change when code moves), and the address it names there must be the one the result gives.
 The same file is in AOT3 Game State and AOT3 Voice.
 """
-# Made from: 07c4ed7c76e4e0b1922c0d1480ad8301
-TABLE_ID = 0x62eeda4b36ae1a96
+# Made from: 9a12f7115fe2185d9457d6313165916b
+TABLE_ID = 0xd2bd41c3189d1aa5
 
 # {address: {rva of the function in the known build: (size, hash, bytes left out as (offset, count), where the address stands:
 #  offset, True when it holds an rva and not a distance, bytes of the instruction after it)}}
@@ -89,6 +89,7 @@ SITE_OPERANDS = {
     'pause.setworld': ((7, 4),),
     'pause.enter': ((7, 4), (29, 3)),
     'identity.actor': ((3, 4),),
+    'speed.getscale': ((3, 4),),
     'freeze.getdt': ((7, 4), (30, 2)),
     'freeze.latch': (),
 }

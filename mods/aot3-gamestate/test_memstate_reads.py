@@ -12,6 +12,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import gamespeed  # noqa: E402
 import memstate as ms  # noqa: E402
 from test_memstate import Mem, game, reader, BASE, ROOT  # noqa: E402
 
@@ -193,6 +194,49 @@ class SubtitleLogTests(unittest.TestCase):
         r = reader(m)
         self.assertEqual(r.poll_lines()["count"], 0)
         self.assertEqual(r.log.polls, 1)
+
+
+# ---------------------------------------------------------------- the speed of the game (gamespeed.py)
+class SpeedTests(unittest.TestCase):
+    LEVELS, WORLD = 0x340000000, 0x350000000
+
+    def game(self, scale=1.0, stack=(3,), mask=0, flag=1):
+        """The memory of a level that runs at this speed."""
+        ptr = lambda p: struct.pack("<Q", p)
+        m = game([], root=ROOT)
+        m.put(ROOT + ms.MASK_OFF, struct.pack("<I", mask) + bytes(ms.STACK_COUNT_OFF - ms.MASK_OFF - 4) + ptr(len(stack)))
+        m.put(ROOT + ms.SCENES_OFF, ptr(2) + bytes(8) + ptr(self.LEVELS))
+        m.put(self.LEVELS + 16, ptr(0x360000000) + bytes([0, flag]) + bytes(6))
+        m.put(0x360000010, ptr(0x361000000))
+        m.put(0x361000000, ptr(0x362000000))
+        m.put(0x362000050, ptr(self.WORLD))
+        m.put(self.WORLD + 0x3E38, scale if isinstance(scale, bytes) else struct.pack("<f", scale))
+        return m
+
+    def test_the_speed_counts_only_while_the_world_runs_and_the_number_can_be_one(self):
+        for want, kw in ((1.0, {}), (0.2, {"scale": 0.2}), (0.0011, {"scale": 0.0011}), (0.2, {"scale": 0.2, "mask": 0x10}),
+                         (None, {"scale": 0.2, "stack": (3, 36)}), (None, {"scale": 0.2, "mask": 2}), (None, {"mask": 8}), (None, {"flag": 0}),
+                         (None, {"scale": float("nan")}), (None, {"scale": -1.0}), (None, {"scale": 1e9}), (None, {"scale": b"ab"})):
+            self.assertEqual(gamespeed.SpeedReader(self.game(**kw).read, BASE).read(), want, kw)
+        self.assertIsNone(gamespeed.SpeedReader(lambda a, n: None, BASE).look())
+
+    def test_waiting_costs_one_small_read_a_look_and_sees_a_short_slow_motion(self):
+        t, m = [0.0], self.game()
+        r = gamespeed.SpeedReader(m.read, BASE, clock=lambda: t[0])
+
+        def sleep(s):
+            t[0] += s
+            m.put(self.WORLD + 0x3E38, struct.pack("<f", 0.3 if 5.0 <= t[0] < 5.1 else 1.0))
+        wait = lambda slow, s: gamespeed.wait_for(lambda: r, slow, s, clock=lambda: t[0], sleep=sleep)
+        self.assertEqual(wait(False, 4.0), (1.0, 1.0))
+        self.assertLess(len(m.calls), 4 * (20 + 8) + 9)
+        self.assertEqual(wait(False, 20.0), (0.3, 0.3))
+        self.assertLess(t[0], 5.06)
+        self.assertEqual(wait(True, 20.0), (1.0, 0.3))
+        self.assertLess(t[0], 5.16)
+        r.at, r.walked = 0x10, t[0]                 # the place of a level that is gone: found again before anything counts
+        self.assertEqual(r.look(), 1.0)
+        self.assertEqual(wait(False, float("nan")), (1.0, 1.0))
 
 
 # ---------------------------------------------------------------- the gas of the player, L40
