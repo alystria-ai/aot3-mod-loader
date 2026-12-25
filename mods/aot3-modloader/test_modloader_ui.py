@@ -9,7 +9,7 @@ data folder.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from aot3_testguard import here  # noqa: E402  first, it keeps the tests off the live data folder
+from aot3_testguard import away_only, here  # noqa: E402  first, it keeps the tests off the live data folder
 import aot3_testhttp as testhttp  # noqa: E402
 import csv
 import ctypes
@@ -1305,6 +1305,7 @@ STOPS = 8         # every fourth one is left alone, every second one takes the k
 
 
 @here
+@away_only
 class RealWindow(Tmp):
     """The real modloader_ui.py as a part, started through the supervisor's wrapper like the supervisor starts it, with the demo
     services (no port of the mod set is touched) and the window placed on DISPLAY9, the invisible screen. Skipped when DISPLAY9 is
@@ -1633,6 +1634,7 @@ class ProcessRefTests(unittest.TestCase):
 
 # ---------------------------------------------------------------- no foreground blip at creation (L17), proved hidden
 @here
+@away_only
 class HiddenWindowCreation(Tmp):
     """The Mod Loader window part is created in a process of its own, hidden, and a sampler in this process looks at the foreground
     window every 10 ms for the whole life of that process. Tk's real window is made hidden and, where the starting process may take
@@ -1688,6 +1690,7 @@ class HiddenWindowCreation(Tmp):
 
 # ---------------------------------------------------------------- the part, through the supervisor's quit wrapper
 @here
+@away_only
 class PartTests(Tmp):
     def test_the_part_answers_health_stays_hidden_and_quits_with_code_0(self):
         port = free_port()

@@ -28,6 +28,7 @@ Not covered on purpose: another process (the live stack) writing into the folder
 Set AOT3_TESTGUARD=0 to switch the guard off (only to look at a problem, never for a real run).
 """
 import atexit
+import ctypes
 import os
 import shutil
 import socketserver
@@ -51,6 +52,21 @@ SERVICE_PORTS = frozenset(list(range(8795, 8806)) + [8766])     # 8805 is the Mo
 BLOCKED = []                    # (host, port) of every refused connection
 _LOOPBACK = {"127.0.0.1", "localhost", "::1", "0.0.0.0", ""}
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
+
+
+def away_only(cls):
+    """Class decorator for tests that start a real window process: Tk's window is in front for a moment even while hidden, which takes the keyboard from
+    whoever is typing. They are skipped while the PC had input in the last 10 minutes. AOT3_WINDOW_TESTS=1 runs them anyway."""
+    before = cls.setUpClass
+
+    def set_up(klass):
+        if os.name == "nt" and os.environ.get("AOT3_WINDOW_TESTS") != "1":
+            last = (ctypes.c_uint * 2)(8, 0)
+            if ctypes.windll.user32.GetLastInputInfo(last) and (ctypes.windll.kernel32.GetTickCount() - last[1]) & 0xFFFFFFFF < 600000:
+                raise unittest.SkipTest("the PC is in use, window tests wait (AOT3_WINDOW_TESTS=1 runs them)")
+        before.__func__(klass)
+    cls.setUpClass = classmethod(set_up)
+    return cls
 
 
 def here(test):
