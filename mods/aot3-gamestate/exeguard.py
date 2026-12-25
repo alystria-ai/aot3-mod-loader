@@ -96,7 +96,7 @@ class Header:
 
 
 # what needs each address that is not a site, or is a class table (worked out again from the code before it is used)
-ADDR_NEEDS = {"save.root.ptr": ("units", "camera", "aim", "save", "bonds", "pause", "freeze", "identity"), "subtitle.log.ptr": (),
+ADDR_NEEDS = {"save.root.ptr": ("units", "camera", "aim", "save", "bonds", "pause", "freeze", "identity", "speed"), "subtitle.log.ptr": (),
               "units.vtable": ("units", "camera", "aim", "identity"), "pause.vtable": ("pause",)}
 LIVE_FEATURES = ("units", "camera", "aim", "identity")       # confirmed in the running game (liveproof.py)
 ADAPTED_NOTE = "AOT3.exe is a game version these mods were not made for, they found their places in it by themselves. A mod update may still come"

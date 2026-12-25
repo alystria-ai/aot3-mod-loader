@@ -3,5 +3,5 @@
  "version": "0.1.26",
  "requires": ["AOT3 Hook 24"],
  "python": ["numpy==2.5.5"],
- "include": ["aot3_gamestate.py", "aim.py", "targetpick.py", "savestate.py", "memstate.py", "talkpause.py", "exeguard.py", "exe_sites.py", "foundsites.py", "liveproof.py", "oldunits.py", "found_proofs.py", "identity.py", "lib/*.py", "namelayer.py", "name_ids.json", "kind_genders.json", "titan_kinds.json", "mission_stages.json", "mission_text.json", "README.md"]
+ "include": ["aot3_gamestate.py", "aim.py", "targetpick.py", "savestate.py", "memstate.py", "gamespeed.py", "talkpause.py", "exeguard.py", "exe_sites.py", "foundsites.py", "liveproof.py", "oldunits.py", "found_proofs.py", "identity.py", "lib/*.py", "namelayer.py", "name_ids.json", "kind_genders.json", "titan_kinds.json", "mission_stages.json", "mission_text.json", "README.md"]
 }

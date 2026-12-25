@@ -15,6 +15,9 @@ Polling: Game State GET /state?pace=idle (a background poll: it does not count a
 Game State is down: 2, 4, 8, 16, 30 s between tries, and /health says so. When it does not answer (or answers with a snapshot marked stale) but AOT3.exe
 runs, Game State is only slow: tries come at most 4 s apart and the game is not reported as stopped. /health says "slow" then.
 
+Slow motion (it can be over in 0.1 s) does not come from that poll: while a webhook or a caller of /events wants it, one request waits at Game
+State (GET /speed), which answers when the speed changes. While nobody wants it nothing is asked.
+
 python aot3_events.py [--port 8803] [--gamestate http://127.0.0.1:8797] [--data DIR] [--mods-dir DIR]
 python aot3_events.py --replay snapshots.json      feed a recorded list of {"t", "snap"} and print the events
 """
@@ -49,6 +52,9 @@ BACKOFF = (2, 4, 8, 16, 30)
 BACKOFF_ALIVE_MAX_S = 4   # Game State does not answer but the game process runs: it is busy or restarting, look again soon
 STATE_TIMEOUT_S = 3.0     # one poll of Game State waits this long (a busy PC answered in 3 to 4.5 s in L36, a cached answer takes milliseconds)
 GAME_EXE = "AOT3.exe"
+SPEED_WAIT_S = 20.0       # one GET /speed waits at Game State this long, at most
+SPEED_KEEP_S = 10.0       # a caller of /events who wants slow motion has asked again this soon after the last answer
+SPEED_RETRY_S = 5.0       # Game State does not answer /speed (it is not there, or too old to know it)
 MAINTAIN_S = 5.0      # settings file and subscriber files are looked at this often
 
 
@@ -351,6 +357,8 @@ class Service:
         self._store_sig, self.settings_problem = None, None
         self.cfg = pol.make_config({})
         self.stop_flag = threading.Event()
+        self.speed_until = 0.0          # a caller of /events wants slow motion until then
+        self.speed_wake = threading.Event()
 
     # settings and subscriber files
     def maintain(self, now, force=False):
@@ -374,6 +382,50 @@ class Service:
                 if problem:
                     self.log(problem)
         self.subs.scan()
+        if self.speed_wanted():
+            self.speed_wake.set()
+
+    # slow motion
+    def speed_wanted(self):
+        return self.clock() < self.speed_until or (self.cfg["webhooks"] and any(s.wants(t) for s in list(self.subs.subs.values()) for t in pol.SLOW_TYPES))
+
+    def want_speed(self, types, wait):
+        """Somebody asks for events of these types (none named: all of them) and waits this long."""
+        if not types or types & set(pol.SLOW_TYPES):
+            self.speed_until = max(self.speed_until, self.clock() + min(max(0.0, wait), MAX_WAIT) + SPEED_KEEP_S)
+            self.speed_wake.set()
+
+    def speed_step(self):
+        """One question to Game State. Returns the seconds to wait before the next one, None: until somebody wants slow motion again."""
+        s = self.policy.slow
+        pause, got = 0.0, None
+        if not self.speed_wanted():
+            pause = None
+        elif not self.policy.running:
+            pause = 1.0
+        else:
+            wait = SPEED_WAIT_S if s is None or s["normal_t"] is None else self.policy.tn.slow_gap_s
+            try:
+                got = self.fetch("%s/speed?slow=%d&wait=%s" % (self.gs_url, s is not None and s["normal_t"] is None, wait), wait + STATE_TIMEOUT_S)
+            except Exception:
+                pause = SPEED_RETRY_S
+        with self.lock:
+            events = self.policy.speed(got) if got else self.policy.slow_over(self.clock())
+        self.publish(events)
+        return pause
+
+    def speed_run(self):
+        while not self.stop_flag.is_set():
+            self.speed_wake.clear()
+            try:
+                pause = self.speed_step()
+            except Exception as exc:  # as in run
+                self.log("speed error %s: %s" % (type(exc).__name__, exc))
+                pause = SPEED_RETRY_S
+            if pause is None:
+                self.speed_wake.wait()
+            else:
+                self.stop_flag.wait(pause)
 
     # one poll
     def tick(self):
@@ -412,17 +464,19 @@ class Service:
             self.gs["slow"], self.gs["game_process"] = slow, alive
         with self.lock:
             events = self.policy.feed(snap, now, alive)
-        if events:
-            full = self.bus.publish(events)
-            for e in full:
-                self.log("event %d %s %s" % (e["id"], e["type"], json.dumps(e["data"])[:300]))
-            if self.cfg["webhooks"]:
-                self.subs.dispatch(full)
+        self.publish(events)
         fp = pol.fingerprint(snap)
         if events or fp != self._fp:
             self._last_change = now
         self._fp = fp
         return self.delay(now)
+
+    def publish(self, events):
+        full = self.bus.publish(events)
+        for e in full:
+            self.log("event %d %s %s" % (e["id"], e["type"], json.dumps(e["data"])[:300]))
+        if self.cfg["webhooks"]:
+            self.subs.dispatch(full)
 
     def delay(self, now):
         if self.gs["up"] is False:
@@ -445,6 +499,7 @@ class Service:
 
     def stop(self):
         self.stop_flag.set()
+        self.speed_wake.set()
         self.bus.close()
         self.subs.stop()
 
@@ -525,6 +580,7 @@ def make_handler(service):
                     return self.send(400, {"error": "since must be a number or now, wait a number of seconds"})
                 types = {t for t in q.get("types", "").split(",") if t}
                 unknown = sorted(t for t in types if t not in pol.EVENT_TYPES)
+                service.want_speed(types, wait)
                 events, info = service.bus.get(since, types, wait, limit)
                 out = dict(info, events=events, gamestate_up=bool(service.gs["up"]))
                 if unknown:
@@ -579,6 +635,7 @@ def main():
         print("cannot listen on 127.0.0.1:%d (%s). Is AOT3 Events already running?" % (a.port, exc), file=sys.stderr)
         return 1
     threading.Thread(target=svc.run, daemon=True).start()
+    threading.Thread(target=svc.speed_run, daemon=True).start()
     print("AOT3 Events %s on http://127.0.0.1:%d (Game State at %s)" % (VERSION, a.port, svc.gs_url), flush=True)
     try:
         srv.serve_forever()
