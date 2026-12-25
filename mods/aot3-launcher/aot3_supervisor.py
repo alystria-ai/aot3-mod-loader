@@ -63,6 +63,7 @@ writes setup-required.json into the data folder and shows a Windows balloon noti
 Overlay is up, an Overlay toast. The format is in the README of AOT3 Launcher, section "When something is wrong". The file is
 removed again when the supervisor starts and when the parts named in it are up.
 """
+import http.client
 import json
 import os
 import re
@@ -79,6 +80,28 @@ if os.path.dirname(os.path.abspath(__file__)) not in [os.path.abspath(p) for p i
 # busy PC that ends the process with 0xC0000005 (forced here with Python 3.12.10, very likely the gateway crash of 7 players, December 2026). Every part starts through
 # this file, so without _wmi here platform reads the same facts from sys and the environment, in every part and in this supervisor.
 sys.modules["_wmi"] = None
+
+
+class LateHTTPSHandler(urllib.request.HTTPSHandler):
+    """urllib reads every certificate of Windows (about 0.1 s of processor time) for each opener it builds, also for the many that only ever
+    talk to this PC over plain http. Here an opener makes the same context when it is first asked for, at its first https request. One that
+    is given a context or check_hostname works as always."""
+
+    def __init__(self, debuglevel=None, context=None, check_hostname=None):
+        super().__init__(debuglevel, False if context is None and check_hostname is None else context, check_hostname)
+
+    @property
+    def _context(self):
+        if self._made is False:
+            self._made = http.client._create_https_context(http.client.HTTPSConnection._http_vsn)
+        return self._made
+
+    @_context.setter
+    def _context(self, value):
+        self._made = value
+
+
+urllib.request.HTTPSHandler = LateHTTPSHandler        # for every part, like _wmi above
 import supervisor_control  # noqa: E402  mods.txt and supervisor.control, beside this file
 
 HERE = os.path.dirname(os.path.abspath(__file__))     # <game>\aot3mods\mods\aot3-launcher
