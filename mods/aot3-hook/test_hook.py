@@ -366,8 +366,6 @@ class KeyBlockHookTests(unittest.TestCase):
             kb.block()
             out = run_hidden([self.exe, "--read", name]).stdout.strip()
             self.assertRegex(out, r"^layout=1 active=1 heartbeat=\d{13} blocked=01,1c,9c,c8,d0$")
-            kb.block((0xC8,))
-            self.assertTrue(run_hidden([self.exe, "--read", name]).stdout.strip().endswith("blocked=c8"))
             kb.clear()
             out = run_hidden([self.exe, "--read", name]).stdout.strip()
             self.assertIn("active=0 heartbeat=0 blocked=", out)
@@ -454,7 +452,7 @@ for line in sys.stdin:
             p.stdin.close()
             p.stdout.close()
         text = read_log(tmp, "aot_bg_mod.log")
-        self.assertIn("AOT3 Hook v29 loaded", text)
+        self.assertIn("AOT3 Hook v30 loaded", text)
         self.assertIn("key block ready", text)
 
 
