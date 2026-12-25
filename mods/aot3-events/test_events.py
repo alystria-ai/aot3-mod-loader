@@ -304,7 +304,7 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(r.of("battle_ended")[0]["data"]["confidence"], "high")
 
     def test_a_hub_crowd_with_bars_is_no_battle(self):
-        """Live round L61: a low confidence battle began after every hub load (crowd, churn and the gas bar in a town)."""
+        """A low confidence battle began after every hub load (crowd, churn and the gas bar in a town)."""
         for stage in (1, 30, 31):
             r = Run().boot()
             r.hold(mk(gas=1.0, chars=crowd(8), stage_id=stage), 120)

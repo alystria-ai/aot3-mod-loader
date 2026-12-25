@@ -1,6 +1,6 @@
 """AOT3 Game State: what the screen shows and what the HUD says, read from the game's memory (read only). No picture of the game is taken.
 
-Found in live rounds L39, L40, L41 (15 Dec 2026) and L44 (16 Dec, full game exe sha256 7025ed92, agent-reports\\live-round-l39.md to l41.md and l44.md).
+Found in live rounds L39, L40, L41 (15 Dec 2026) and L44 (full game exe sha256 7025ed92, agent-reports\\live-round-l39.md to l41.md and l44.md).
 root = [exe + 0x3F67588], the same live save root savestate.py reads.
 
 1. The screen kind. The game keeps a stack of game states at root + 0x578 (+0x48 the count, +0x58 the array of state pointers). A state
@@ -20,19 +20,19 @@ root = [exe + 0x3F67588], the same live save root savestate.py reads.
    index into the game's quest title table (text table data1 143, 51 titles, in mission_text.json "character_quests"). One mission was
    proven (2500, index 0, "Eren's Wishes"), so it is used only for a mission id in the character quest range and only with its own record.
 3. The area. The stage byte (u8 at root + 0x2f3b0, the stage field of the live save header) is 30 at Corps Headquarters, 31 at the Training
-   Area and 40 outside the walls in the field (L40). These three names were seen in the game's own Load list (STAGE_NAMES). L44: the
+   Area and 40 outside the walls in the field. These three names were seen in the game's own Load list (STAGE_NAMES). The
    game's area name table (text table data1 737, in mission_text.json "stage_names") names stage k with its record k, which matches all
    three, so 76 stages from 1 to 88 have a name (STAGE_TABLE), any other stage is a number with no name. The byte is read only while a level is loaded (Ingame at the
    bottom of the stack and no load going on): on the opening and title screens it holds the header of the newest or the selected save.
    L46 (16 Dec 2026): the byte is the stage of the save header. It changes on a save, a save load and a load across stages, not on a map
    fast travel inside the hub (HQ to the Training Area kept 30). The u32 at root + 0x2d450 is the hub area the player stands in now
    (2 Trost District, 3 Corps Headquarters, 4 Training Area), set at the start of every load. live_stage() uses it for the hub stages only.
-4. The subtitle log (L41). [exe + 0x3F9AEC8] is a block B of the game's own subtitle log: the u32 at B + 0x19648 counts the lines shown since
+4. The subtitle log. [exe + 0x3F9AEC8] is a block B of the game's own subtitle log: the u32 at B + 0x19648 counts the lines shown since
    the last load (a load sets it to 0 and leaves the old entries where they are), line k is the 0x410 byte entry at B + 8 + (k % 100) * 0x410:
    u16 byte length, UTF-8 text (0x400 byte buffer), u32 sound id at + 0x404, u16 a at + 0x408, u32 b at + 0x40c. (a, b) is (0, 0) for the
    follower's ambient lines, (1, 1) for a companion chat line and (61, 0x01000056) for field mission lines. Not in the log: the dialogue
    of the sortie screen and the portrait chatter of the field squad.
-5. The gas of the player (L40). A f32 from 0 to 1 at [[player unit + 0x3b0] + 0x68] + 0xd4. The player unit is the one the unit scan marks as
+5. The gas of the player. A f32 from 0 to 1 at [[player unit + 0x3b0] + 0x68] + 0xd4. The player unit is the one the unit scan marks as
    the player (+ 0x3c0 is 1). The hp of the player is NOT proven (the candidate at + 0xc4 and + 0xc8 read 1000 of 1000 and never changed),
    so it is not read.
 
@@ -54,7 +54,7 @@ STACK_MAX = 32
 MASK_OFF = 0x568
 MASK_LOADING = 0x8
 SCENES_OFF = 0x16628
-CONTROL_OFF = 0x24D33      # u8, 0xE4 while the player has control of the level (HQ and field), 0 on the tips card, in a cutscene and in dialogue (L44)
+CONTROL_OFF = 0x24D33      # u8, 0xE4 while the player has control of the level (HQ and field), 0 on the tips card, in a cutscene and in dialogue
 CONTROL_NONE = 0x00        # only this value is taken to mean "no control": any other value leaves the reading as it was
 GAMEPLAY_HOLD_S = 0.6      # after a load or a cutscene, gameplay must read this long before it is reported (a blink under 0.5 s seen in L44)
 HOLD_FROM = ("loading", "loading_card", "tips_card", "cutscene", "return_scene", "boot")   # the kinds after which the hold applies
@@ -68,18 +68,18 @@ CHARACTER_QUEST_FROM, CHARACTER_QUEST_TO = 2500, 2799   # the mission ids of the
 
 STAGE_OFF = 0x2F3B0        # u8, the stage of the live save header (30 Corps Headquarters, 31 Training Area, 40 South Wall Maria Territory)
 NO_STAGE = (0, 0xFF)       # a stage byte with no stage (a title screen, a fresh process)
-# L46: the hub area the player stands in now (u32). A map fast travel inside the hub (Corps HQ to the Training Area and back) does not
+# The hub area the player stands in now (u32). A map fast travel inside the hub (Corps HQ to the Training Area and back) does not
 # touch the stage byte, which is the stage of the save header (it changes on a save, a save load and a load across stages, Trost to HQ),
 # but it sets this value at the start of the load. Seen live in two sessions, after every fast travel and after a save load of each place.
 HUB_AREA_OFF = 0x2D450
 HUB_AREA_STAGE = {2: 1, 3: 30, 4: 31}   # hub area value -> stage: 2 Trost District, 3 Corps Headquarters, 4 Training Area
-# L67: the hub area value counts the places open in the chapter, so in Chapter 7 it reads 2 at Corps HQ and 1 in the Training Area. The place
+# The hub area value counts the places open in the chapter, so in Chapter 7 it reads 2 at Corps HQ and 1 in the Training Area. The place
 # value (u32, behind its id 193 in a list of id and value pairs) reads the same in Chapter 3 and Chapter 7. It is stale in a battle.
 PLACE_OFF, PLACE_ID = 0x16318, 193      # the id, its value is the next u32
 PLACE_STAGE = {2: 30, 3: 31}            # place value -> stage inside the hub (7 Trost District and 6 Stohess set the stage byte themselves)
-TROST_STAGE = 1            # a trip to Trost is a load across stages, so the stage byte itself always reads 1 there (L46)
+TROST_STAGE = 1            # a trip to Trost is a load across stages, so the stage byte itself always reads 1 there
 HUB_STAGES = (1, 30, 31)   # the stages of the hub: only a stage byte among them is corrected by the hub area (a field stage never is)
-# The stage names that were seen in the game's own Load list (L40, L41). They always win over the table below.
+# The stage names that were seen in the game's own Load list. They always win over the table below.
 STAGE_NAMES = {30: "Corps Headquarters", 31: "Training Area", 40: "South Wall Maria Territory"}
 # mission_text.json beside this file (no os module here: the module must not even be able to write, see the tests)
 STAGE_TEXT = __file__[:max(__file__.rfind("\\"), __file__.rfind("/")) + 1] + "mission_text.json"
@@ -136,10 +136,10 @@ STATE_NAMES = {
     77: "PreAlphaTitle", 78: "PreAlphaEnding", 79: "TrialBattle", 80: "TrialTitle"}   # id -> class name without the CGameState prefix, all 78 states of the exe (see above)
 INGAME = 3
 TOP_KIND = {1: "opening", 74: "opening", 2: "title", 53: "options", 42: "message_box", 36: "pause_menu", 38: "info_menu",
-            7: "dialogue", 46: "loading", 4: "loading", 22: "sortie_menu",   # 22: the sortie talk and deploy screen (L40, L42)
-            54: "mission_report", 69: "return_scene", 41: "tutorial"}   # L44: the report after a sortie, the return after a failed one, a tutorial popup
+            7: "dialogue", 46: "loading", 4: "loading", 22: "sortie_menu",   # 22: the sortie talk and deploy screen
+            54: "mission_report", 69: "return_scene", 41: "tutorial"}   # The report after a sortie, the return after a failed one, a tutorial popup
 
-# The game's own moments (gap row 11, 18 Dec 2026): the exe has the states Gift, Dining and Camping. Their ids were read OFFLINE from the exe,
+# The game's own moments: the exe has the states Gift, Dining and Camping. Their ids were read OFFLINE from the exe,
 # not seen on the stack: every state class has a function returning its name (lea rax, "CGameStateGift"; ret) and sits in a vtable whose slot 1
 # is the id function (mov al, ID; ret), the same code state_id() reads at run time. The method was checked against the 15 ids seen live
 # (Opening 1, Title 2, Ingame 3, DailyAreaChange 4, Dialog 7, SelectExplore 22, Pause 36, InfoMenu 38, Tutorial 41, MessageWindow 42,
@@ -231,7 +231,7 @@ def mission_record(recs, mission):
 def character_quest_index(recs, mission, titles=None):
     """The index of the character quest of a mission (into the quest title table), or None. Used only when the mission id is in the
     character quest range, the mission has its own record in `recs` and the index is inside the title table (`titles` is the list of
-    titles, or None to check the range only). One live sample proves this (L39), so every doubt gives None."""
+    titles, or None to check the range only). One live sample proves this, so every doubt gives None."""
     if mission is None or isinstance(mission, bool) or not isinstance(mission, int):
         return None
     if not (CHARACTER_QUEST_FROM <= mission <= CHARACTER_QUEST_TO):
@@ -255,7 +255,7 @@ def area(stage, names=None):
 
 
 def live_stage(stage_byte, hub_area, place=None):
-    """The stage the player stands in: the stage byte, corrected by the hub area value (L46) when both say the hub. The stage byte keeps
+    """The stage the player stands in: the stage byte, corrected by the hub area value when both say the hub. The stage byte keeps
     the stage of the last save, save load or load across stages, so after a map fast travel between Corps HQ and the Training Area it
     names the place the player left. The hub area value follows every fast travel. It is used only when the stage byte is a hub stage
     (HUB_STAGES) and the value is one seen live (HUB_AREA_STAGE): a field stage, an unknown value (0 shows at the start of a load) or an
@@ -264,7 +264,7 @@ def live_stage(stage_byte, hub_area, place=None):
     if stage_byte not in HUB_STAGES:
         return stage_byte
     if stage_byte != TROST_STAGE and place in PLACE_STAGE:
-        return PLACE_STAGE[place]        # the same in every chapter seen (L67), so it goes before the hub area value
+        return PLACE_STAGE[place]        # the same in every chapter seen, so it goes before the hub area value
     there = HUB_AREA_STAGE.get(hub_area, stage_byte)
     return stage_byte if there == TROST_STAGE else there
 
@@ -435,7 +435,7 @@ class ScreenMemory:
 
 
 class SubtitleLog:
-    """The game's own subtitle log (L41), read through `read(addr, size) -> bytes or None` with `base` the exe base address.
+    """The game's own subtitle log, read through `read(addr, size) -> bytes or None` with `base` the exe base address.
 
     poll() says what happened since the last call: {"count": lines since the last load, "new": [entries that were not seen before, oldest first],
     "old": [lines that were already in the log when Game State first looked, kept as context only], "reset": True when a load started the
@@ -534,7 +534,7 @@ def read_gas(read, unit):
         return None
 
 
-# ---------------------------------------------------------------- Titans near the player (ideas-titans, 19 Dec 2026)
+# ---------------------------------------------------------------- Titans near the player
 # The game's actor table (identity.Chain: 700 slots, actor +0x44 kind id, +0x60 position in cm) is read once per call. A kind is a Titan
 # when its record in the game's character kind table (data0 entry 164) has a scale in (0, 1] at +4 (people have 0 there): titan_kinds.json,
 # built by prototype\re\titans\kind_titans.py (203 of 1150 kinds, all 30 named Titan forms among them, no person).

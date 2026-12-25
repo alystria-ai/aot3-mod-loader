@@ -1,4 +1,4 @@
-"""Game State: who follows the player (the save byte root+0x39158, live round L60). Read only and cheap: one more byte in the save root read.
+"""Game State: who follows the player (the save byte root+0x39158). Read only and cheap: one more byte in the save root read.
 """
 import os
 import sys

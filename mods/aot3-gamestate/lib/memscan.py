@@ -163,7 +163,7 @@ def resident_runs(h, addr, size):
     """Which pages of [addr, addr + size) are in the working set of the process right now, as runs [(offset, length)] in bytes from
     addr (page aligned, adjacent pages joined, the last run cut at size). Reading a page that is not resident makes Windows bring it
     back into the game's working set, so a scan that skips those leaves the game's memory as it was. Measured 13 ms per GB of address
-    space (12 Dec 2026, one call per chunk). None when Windows could not say (no access, a bad range): the caller then reads the whole
+    space (one call per chunk). None when Windows could not say (no access, a bad range): the caller then reads the whole
     range as before. addr is rounded down to a page."""
     start = addr - addr % PAGE
     n = (addr + size - start + PAGE - 1) // PAGE
@@ -184,24 +184,6 @@ def resident_runs(h, addr, size):
         if hi > lo:
             runs.append((lo - addr, hi - lo))
     return runs
-
-
-THREAD_BELOW_NORMAL = -1
-k32.GetCurrentThread.restype = wt.HANDLE
-k32.GetThreadPriority.argtypes = [wt.HANDLE]
-k32.GetThreadPriority.restype = ctypes.c_int
-k32.SetThreadPriority.argtypes = [wt.HANDLE, ctypes.c_int]
-k32.SetThreadPriority.restype = wt.BOOL
-
-
-def set_thread_priority(level):
-    """Set the priority of the calling thread (THREAD_BELOW_NORMAL is -1, normal 0). Returns the level it had before, or None when
-    Windows refused. Scan threads run below normal, so the game's own threads win when the CPU is short."""
-    h = k32.GetCurrentThread()
-    old = k32.GetThreadPriority(h)
-    if old == 0x7FFFFFFF:        # THREAD_PRIORITY_ERROR_RETURN
-        return None
-    return old if k32.SetThreadPriority(h, int(level)) else None
 
 
 def cmd_regions():

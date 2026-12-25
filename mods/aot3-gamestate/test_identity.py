@@ -1,6 +1,6 @@
 """Tests for the names from the game itself (identity.py and its use in aot3_gamestate.py), J13.
 No game and no network: the chain (save root, level stack, actor table, actors) is built in a fake process memory with the values the
-live read on the Trost wall gave (J12, 11 Dec 2026). The name table is the shipped name_ids.json, checked against the persona files of
+live read on the Trost wall gave. The name table is the shipped name_ids.json, checked against the persona files of
 AI Companions and, when the game data is on this PC, against the game's own text table.
 """
 import os
@@ -186,7 +186,7 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(r.last, {})
 
     def test_a_slot_field_that_points_elsewhere_is_matched_by_position(self):
-        # L33 (15 Dec 2026, field mission 1028): Krista's unit said slot 18 (Jean, 40 m away), her actor sat in slot 22 at 0 cm
+        # L33 (field mission 1028): Krista's unit said slot 18 (Jean, 40 m away), her actor sat in slot 22 at 0 cm
         people = {18: (11, 5, 6, 0, (25669.0, 10013.0, 24131.0)), 22: (17, 5, 9, 0, (21725.0, 10050.0, 22483.0)),
                   21: (19, 5, 11, 0, (21736.0, 10050.0, 22565.0))}
         g = FakeGame(people)
@@ -377,7 +377,7 @@ class PassTests(unittest.TestCase):
         self.assertEqual(ag.name_info(0x10), (None, None))
 
 
-# ---------------------------------------------------------------- the sex of a generic person (G1, 12 Dec 2026)
+# ---------------------------------------------------------------- the sex of a generic person
 
 
 def kinds():

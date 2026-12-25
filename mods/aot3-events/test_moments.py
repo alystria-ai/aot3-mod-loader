@@ -1,4 +1,4 @@
-"""Tests for the moment events of AOT3 Events (gap row 11, 18 Dec 2026): moment_started and moment_ended for a gift, a meal and a camp.
+"""Tests for the moment events of AOT3 Events: moment_started and moment_ended for a gift, a meal and a camp.
 The snapshots are fake and carry the screen kind the way AOT3 Game State would tell it. UNCONFIRMED against the game, see agent-reports\\gap-game.md.
 """
 import os

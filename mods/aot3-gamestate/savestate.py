@@ -41,12 +41,12 @@ OFF_PLAY_TIME = 0x2F3A0
 OFF_MISSION = 0x2F3AC
 OFF_CLOCK = 0x94850
 OFF_BONDS = 0x4DBA0
-# The companion who follows the player (live round L60, 18 Dec 2026): the game's Team Up writes the companion index (the bond index, Bertolt 4) as one
+# The companion who follows the player: the game's Team Up writes the companion index (the bond index, Bertolt 4) as one
 # byte at root+0x39158 and Split Up clears it to 255. One companion at a time. Read only here: nothing in this mod ever writes it.
 OFF_COMPANION = 0x39158
 COMPANION_NONE = 255
 BOND_SLOTS = 81          # one u16 per character index
-# The chapter of the story (15 Dec 2026, from the decrypted save files, never from the live game): the save block SEBU holds the chapter
+# The chapter of the story (from the decrypted save files, never from the live game): the save block SEBU holds the chapter
 # index as the field A3B4C5D6, an index into the game's own ChapterNameString table (0 That Day, 1 Prelude, 2 Chapter 1 ... 10 Chapter 9,
 # 11 The Final Chapter). It reads 2 in a save at mission 2030 (Chapter 1), 3 at mission 1028 (a Chapter 2 field mission) and 4 at mission
 # 2500 (Corps HQ, Chapter 3), on the 7 Dec save, SAVE No. 1, SAVE No. 2 and the autosaves. Live round L35 read the running game (both saves,
@@ -87,7 +87,7 @@ def _plausible_ptr(p):
 def chapter_from_layout(raw):
     """The chapter index (the game's own ChapterNameString index, 2 is Chapter 1) from the 12 bytes read at OFF_LAYOUT, or None.
     The bytes are 9F8E7D6C (2), B8C9D0E1, C9D0E1F2, D0E1F2A3, E1F2A3B4 (1 each), F2A3B4C5 (2), A3B4C5D6 (1, the chapter), as read in the
-    running game (L35). The chapter counts only when C9D0E1F2 is 255, D0E1F2A3 is 2 and the chapter is 0 to 11, else None (then no chapter
+    running game. The chapter counts only when C9D0E1F2 is 255, D0E1F2A3 is 2 and the chapter is 0 to 11, else None (then no chapter
     is told and the mission table decides alone)."""
     if not isinstance(raw, (bytes, bytearray)) or len(raw) < LAYOUT_BYTES:
         return None
@@ -123,7 +123,7 @@ def parse(parts):
            "play_time_s": round(play, 1),
            "session_s": round(session, 1) if math.isfinite(session) and 0.0 <= session < MAX_PLAY_S else None,
            "mission_id": None if mission == NO_MISSION else mission,
-           # the character quest index of the mission (L39, one sample): only a mission of the character quest range with its own record
+           # the character quest index of the mission (one sample): only a mission of the character quest range with its own record
            "character_quest": memstate.character_quest_index(parts.get("records"), None if mission == NO_MISSION else mission),
            "hours": None, "marker_cm": None}
     if math.isfinite(clock) and 0.0 <= clock <= 24.0:
@@ -205,7 +205,7 @@ BOND_CAST = {0: "Eren", 1: "Mikasa", 2: "Armin", 3: "Reiner", 4: "Bertolt", 5: "
              49: "Gabi", 50: "Falco"}
 
 
-# People Team Up can bring along whose index the bond table holds no name for (live round L61, sweep over every index in the hub: the byte of
+# People Team Up can bring along whose index the bond table holds no name for (sweep over every index in the hub: the byte of
 # the companion is the people record's companion index, +0x65). The names are the cast of the same record order (Oluo 18, Petra 19, then
 # Gunther 20 and Eld 21 of Levi's squad, Moblit 22, and Zackly 33 between Keith and Nanaba, Nifa 37 before Zeke 38). Only the companion byte and
 # the follows_player mark use this map, the bond table keeps BOND_CAST. Nifa's voice id in the actor table is 285, not 37, so her unit is
@@ -288,7 +288,7 @@ def stage_info_for_mission(mission_id, table=None):
     """{"stage", "verified"} of a mission id, or None when the id is not in the table (the player's own setting then wins).
     verified is True only for a range that a live sighting confirmed (mission_stages.json "verified": true). A range nobody has
     seen in the running game yet is a guess made from the game's own mission table: AI Companions uses its stage only when it
-    is not later than the player's own Story stage (J11)."""
+    is not later than the player's own Story stage."""
     if mission_id is None or isinstance(mission_id, bool) or not isinstance(mission_id, int):
         return None
     table = load_table() if table is None else table

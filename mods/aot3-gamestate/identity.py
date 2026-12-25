@@ -1,4 +1,4 @@
-"""AOT3 Game State: who is this unit? The game's own answer, read only from outside the process (J13, 11 Dec 2026).
+"""AOT3 Game State: who is this unit? The game's own answer, read only from outside the process.
 
 Found in J12 (analysis\\character-identity.md, prototype\\re\\unit_identity.py) from the game's talk code, the function at rva 0x3403610
 that returns the actor of a speaker slot:
@@ -32,7 +32,7 @@ What a name id means (NameTable.describe):
   player   the player character (hero_firstname)
   unknown  a name id the table has no text for: no name, the unit keeps whatever else names it
 
-Gender (G1, 12 Dec 2026): the identity of a generic or unknown person carries "gender" ("male", "female" or None) from the kind id of
+Gender: the identity of a generic or unknown person carries "gender" ("male", "female" or None) from the kind id of
 its actor through KindTable. It is given only for these kinds of person: the standard body type 0 also dresses Hange and Yelena, so
 the first 22 cast and the player leave the sex to their persona or to the creator. The later cast (LATER_CAST) carries it too, from the
 kind table with KIND_OVERRIDES applied (Yelena's kind says male, she is a woman).
@@ -73,7 +73,7 @@ FIRST_CAST = {
     9: "Historia", 10: "Historia", 11: "Ymir", 12: "Levi", 71: "Levi", 13: "Hange", 14: "Erwin", 15: "Marco", 18: "Mike",
     20: "Petra", 25: "Rico", 30: "Hannes", 31: "Keith", 32: "Pixis", 33: "Kitz",
 }
-# the 28 later cast personas (15 Dec 2026, agent-reports\later-cast.md), checked against name_ids.json: the label of each id is the
+# the 28 later cast personas (agent-reports\later-cast.md), checked against name_ids.json: the label of each id is the
 # persona name (Galliard is Porco's family name, see LABEL_ALIASES). Pinned so the brain gets a cast identity with its age and romance
 # rules, never a bare "named" person (a named unit is protected and its romance stays closed).
 LATER_CAST = {
@@ -289,7 +289,7 @@ class IdentityReader:
                     else:
                         ident = self.identity(slot, act, far_cm(act["pos"], pos))
                 if ident is None and why in ("slot out of range", "empty slot", "actor far from the unit"):
-                    # L33 (15 Dec 2026, field mission 1028): the unit's slot field pointed 4 to 17 slots off, at actors 40 to 90 m away,
+                    # L33 (field mission 1028): the unit's slot field pointed 4 to 17 slots off, at actors 40 to 90 m away,
                     # while the unit's own actor sat elsewhere in the table at exactly its position (0 cm). Find it by position: the
                     # one actor within POS_MATCH_CM, and only when no second actor is that close (two people never share a spot).
                     if by_pos is None:

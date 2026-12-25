@@ -94,7 +94,7 @@ TUNING = {
     "load_settle_s": 20.0,   # after a load (no player in memory, or a new stage) units stream in: no crowd or churn sign for this long
 }
 # The hub stages of Game State's stage_id (1 Trost District, 30 Corps Headquarters, 31 Training Area, see memstate.HUB_STAGES): a town, where a crowd
-# of soldiers and units coming and going are normal. Live round L61: a low confidence battle began 10 s after every hub load.
+# of soldiers and units coming and going are normal. A low confidence battle began 10 s after every hub load.
 HUB_STAGES = (1, 30, 31)
 
 GENERIC_WORDS = {
@@ -522,7 +522,7 @@ class Policy:
         # battle
         if cfg["battle_events"] and gameplay:
             sig = {}
-            # a hub is a town, and units stream in for a while after a load: a crowd and a busy ring are no battle there (L61).
+            # a hub is a town, and units stream in for a while after a load: a crowd and a busy ring are no battle there.
             # The direct signs (a gas drop, a unit named as a titan, titan words) still count.
             snap_stage = snap.get("stage_id")
             held = "hub" if snap_stage in HUB_STAGES else (

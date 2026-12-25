@@ -74,7 +74,7 @@ class ScreenKindPureTests(unittest.TestCase):
     CASES = [  # (stack ids, mask, scenes) -> kind, every case seen live in L39
         ((), 0, 0, "boot"), ((1, 74), 0, 0, "opening"), ((1,), 0, 0, "opening"), ((2,), 0, 0, "title"),
         ((2, 53), 0, 0, "options"), ((2, 42), 0, 0, "message_box"), ((3,), 8, 0, "loading"), ((3,), 8, 1, "loading_card"),
-        ((46,), 8, 1, "loading"), ((3, 4), 8, 1, "loading"), ((3,), 0, 1, "gameplay"), ((3,), 0, 0, "loading"),   # L44: no scene with the mask clear is the blink between two load cards
+        ((46,), 8, 1, "loading"), ((3, 4), 8, 1, "loading"), ((3,), 0, 1, "gameplay"), ((3,), 0, 0, "loading"),   # No scene with the mask clear is the blink between two load cards
         ((3, 36), 0, 1, "pause_menu"), ((3, 36, 42), 0, 1, "message_box"), ((3, 38), 0, 1, "info_menu"),
         ((3, 7), 0, 1, "dialogue"), ((3, 36, 53), 0, 1, "options"),
         ((3, 22), 0, 1, "sortie_menu"), ((3, 22, 38), 0, 1, "info_menu"),   # the sortie screen, seen in L40 and L42
@@ -151,7 +151,7 @@ class MissionRecordTests(unittest.TestCase):
 
 
 class ControlAndHoldTests(unittest.TestCase):
-    """L44 (16 Dec 2026): the tips card at the end of a field load, the cutscene after a failed sortie and the blinks between load cards."""
+    """The tips card at the end of a field load, the cutscene after a failed sortie and the blinks between load cards."""
 
     def run_frames(self, frames, every=0.25):
         """frames: (stack, mask, scenes, control) per read, `every` seconds apart. Returns the kinds read_state reported."""

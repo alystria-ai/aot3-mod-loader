@@ -77,7 +77,7 @@ class SnapshotTests(StateCase):
                          [None, None, True, True, False, False, False, True])
 
     def test_the_location_follows_a_fast_travel_inside_the_hub(self):
-        """L46: after a map fast travel from Corps HQ to the Training Area the stage byte stays 30, the hub area value says 4. The memory
+        """After a map fast travel from Corps HQ to the Training Area the stage byte stays 30, the hub area value says 4. The memory
         reader corrects the stage and the snapshot names the Training Area, and back at HQ with the byte at 31 it names Corps HQ."""
         import struct as _struct
         import memstate as _ms
@@ -100,7 +100,7 @@ class SnapshotTests(StateCase):
 
     @aot3_testguard.here
     def test_a_stage_the_area_table_names_has_that_name(self):
-        """L44: the game's area table (data1 737) names stage k with its record k."""
+        """The game's area table (data1 737) names stage k with its record k."""
         self.put()
         with ag.lock:
             ag.S["area"] = {"stage": 77, "since": time.time()}
@@ -426,7 +426,7 @@ def _repo_stage_ids():
 
 @aot3_testguard.here
 class CharacterQuestMemoryTests(unittest.TestCase):
-    """Live round L39: the mission record of a character quest names the title in the game's quest title table (2500 is "Eren's Wishes")."""
+    """The mission record of a character quest names the title in the game's quest title table (2500 is "Eren's Wishes")."""
 
     @classmethod
     def setUpClass(cls):
@@ -717,7 +717,7 @@ class MissionLogTests(unittest.TestCase):
 
 
 class StableNamesTests(StateCase):
-    """Live round L10: the soldier called Rico was another unit after the stack restarted. The names the player set by hand are kept in
+    """The soldier called Rico was another unit after the stack restarted. The names the player set by hand are kept in
     the data folder with the identity of the game process and put back for the units still in the pool."""
 
     def setUp(self):
@@ -1053,7 +1053,7 @@ class LoadCardTests(KindCase):
 
 
 class MarkerDistanceStageTests(unittest.TestCase):
-    """L44: at Corps Headquarters the marker records keep the old field markers, so distance_m is null there and told in the field."""
+    """At Corps Headquarters the marker records keep the old field markers, so distance_m is null there and told in the field."""
 
     def live(self, stage):
         with mock.patch.dict(ag.S, {"area": {"stage": stage, "since": 0.0}}):

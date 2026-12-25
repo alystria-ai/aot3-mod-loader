@@ -1,4 +1,4 @@
-"""The game camera of the full AOT3 game, read only (live round L10, 9 Dec 2026).
+"""The game camera of the full AOT3 game, read only.
 
 Why: the demo camera record (20000, 20000, 0) stays empty in town, and the player's own facing (unit +0x80) only follows the
 walking direction, not the camera. The place the player actually looks is the camera.
@@ -6,7 +6,7 @@ walking direction, not the camera. The place the player actually looks is the ca
 What was found (full game, sha256 7025ed92..., Trost wall and town): a 32 byte aligned pair of float rows (x, y, z, 1.0), the
 eye and then the target of the camera, in centimetres. The target is the player's focus point, about 1 m above the feet and
 about 1 m ahead of the player, so it sits within 2.5 m of the player unit's position. On the Trost wall the z of a unit position
-carries +100000 that the camera rows do not have, indoors at Corps HQ (live round indoor-camera, 15 Dec 2026) unit and camera
+carries +100000 that the camera rows do not have, indoors at Corps HQ (live round indoor-camera) unit and camera
 share one frame with no offset at all, so a target is near the player in either frame (`UNIT_Z_OFFSETS`). Mouse look swings the eye round the target (about 0.04 degrees a
 count in town, clamped to about 20 degrees there), so the horizontal direction eye to target is the view direction. It is
 in the same frame as the unit facing: yaw = atan2(dx, dz), 90 degrees is +x.
@@ -16,7 +16,7 @@ How it is found: there is no static pointer, so each game process is scanned for
 `CameraTracker` keeps their addresses, reads them every pass and decides which copies are live (see below). When fewer than
 `MIN_CANDS` copies still fit (a load, a new scene) it asks for a new scan, at most once every `RESCAN_S` seconds. It also asks for one
 when copies still fit but none has been live for `LOST_S` seconds of play: a second save load near the same spot leaves the old
-copies readable and in place, and the direction then stood still for good (live round L66, 22 Dec 2026).
+copies readable and in place, and the direction then stood still for good.
 
 What the camera does in town (checked live): the yaw only changes with the mouse and is clamped to about 20 degrees round the
 start heading. Walking moves the camera with the player but never turns it, and the player character turns to face the
@@ -162,7 +162,7 @@ def ang_diff(a, b):
     return (a - b + 180.0) % 360.0 - 180.0
 
 
-# Live round L10: one scan finds about 200 fitting pairs. About 120 are copies of one render view record that all show the camera
+# One scan finds about 200 fitting pairs. About 120 are copies of one render view record that all show the camera
 # (the game keeps one per frame in flight and per pass), a few are other views (a light, 1.5 to 1.8 m from its target, that
 # moves all the time) and the rest are freed buffers that keep an old picture. The copies cannot be told apart by their bytes,
 # so the tracker groups them by yaw and watches them:
