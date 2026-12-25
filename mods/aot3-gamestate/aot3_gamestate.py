@@ -1299,7 +1299,7 @@ def camera_loop():
                 if camera_tracker.lost():
                     log("the camera copies stand still for %.0f s of play, they belong to an older level: a new scan" % camera_tracker.silent_s)
                 camera_tracker.scan_starts()
-                addrs = aot_cam.scan(rd, ms.regions(h), player_cm_now, stop=lambda: proc["pid"] != pid,
+                addrs = aot_cam.scan(ms.block_reader(h), ms.regions(h), player_cm_now, stop=lambda: proc["pid"] != pid,
                                      runs=lambda a, n: aot_mem.resident_runs_or_none(h, a, n), stats=cstats)
                 camera_tracker.add(addrs, time.time())
                 with _perf_lock:
