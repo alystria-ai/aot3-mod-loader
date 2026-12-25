@@ -22,6 +22,7 @@ What the camera does in town (checked live): the yaw only changes with the mouse
 start heading. Walking moves the camera with the player but never turns it, and the player character turns to face the
 walking direction. So the camera alone is not "where the player faces" there, see aim.py in the Game State mod.
 """
+import bisect
 import math
 import struct
 
@@ -90,15 +91,29 @@ def scan(read, regions, player_cm, limit=400, stop=None, runs=None, stats=None):
     it may return None, then that chunk is skipped. stop() returning True ends the scan early.
     runs(addr, size) -> [(offset, length)] of the pages of the chunk that are resident, or None when that is not known: only those
     runs are read (a read of a page that is not resident pages it back into the game). A camera record is written every frame, so
-    it is always resident. stats (a dict) gets "bytes" read and "skipped_bytes" left out for that reason."""
-    found = []
+    it is always resident. stats (a dict) gets "bytes" read and "skipped_bytes" left out for that reason.
+    A game's memory is resident in tens of thousands of short runs, so runs are put together until a block is full and filtered at once:
+    the filter costs the same for 4 KB as for 100."""
+    found, me = [], None
+    block, used, offs, addrs = np.empty(BLOCK + 16, np.uint8), 0, [], []
+
+    def look():
+        """The pairs in the block. Two rows of different runs are no pair."""
+        for at in find_in_buffer(block[:used], 0, me) if used else ():
+            k = bisect.bisect_right(offs, at) - 1
+            if k + 1 == len(offs) or at + 32 <= offs[k + 1]:
+                found.append(addrs[k] + at - offs[k])
+        offs.clear()
+        addrs.clear()
+        return 0
     for base, size in regions:
         for p in range(0, size, CHUNK):
             if stop is not None and stop():
                 return found
-            me = player_cm() if callable(player_cm) else player_cm
-            if me is None:
+            now = player_cm() if callable(player_cm) else player_cm
+            if now is None:
                 continue
+            me = now
             n = min(CHUNK, size - p)
             pieces = [(0, n)]
             if runs is not None:
@@ -115,9 +130,15 @@ def scan(read, regions, player_cm, limit=400, stop=None, runs=None, stats=None):
                         continue
                     if stats is not None:
                         stats["bytes"] = stats.get("bytes", 0) + len(data) - lead
-                    found += find_in_buffer(data, base + p + at - lead, me)
-            if len(found) >= limit:
-                return found
+                    if used + len(data) > len(block):
+                        used = look()
+                        if len(found) >= limit:
+                            return found
+                    offs.append(used)
+                    addrs.append(base + p + at - lead)
+                    block[used:used + len(data)] = np.frombuffer(data, np.uint8)
+                    used += len(data)
+    look()
     return found
 
 

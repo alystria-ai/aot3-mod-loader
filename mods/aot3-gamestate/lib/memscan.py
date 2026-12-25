@@ -145,9 +145,10 @@ BLOCK = 256 * 2**10           # one read of a scan over the whole game: it stays
 def block_reader(h):
     """read(addr, size) for a scan, size up to BLOCK and a little: always the same buffer, so what it returned is gone with the next call."""
     buf = np.empty(BLOCK + PAGE, np.uint8)
+    at, room = buf.ctypes.data, len(buf)
 
     def read_block(addr, size):
-        n = read_into(h, addr, buf.ctypes.data, min(size, len(buf)))
+        n = read_into(h, addr, at, min(size, room))
         return buf[:n] if n else None
     return read_block
 

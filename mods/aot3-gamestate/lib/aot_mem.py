@@ -267,7 +267,19 @@ def _scan_chunks(h, vt, jobs, found, lock, stop=None, enough=None, tally=None, r
                 _resident_state["broken"] = True
         if runs is not None:
             skipped += size - sum(n for _, n in runs)
-            pieces, got = [(at + off, n) for off, n in runs], None
+            # short runs are read one behind the other and looked through at once, one look costs more than reading a page
+            used, places = 0, []
+            for off, n in runs:
+                n = ms.read_into(h, at + off, ptr + used, n)
+                nbytes += n
+                failed += not n
+                if n and not (at + off) % 8:
+                    places.append((used, at + off))
+                    used += n - n % 8
+            for i in np.flatnonzero(buf[:used].view(np.uint64) == want):
+                k = bisect.bisect_right(places, (int(i) * 8, 1 << 64)) - 1
+                mine.append(places[k][1] + int(i) * 8 - places[k][0])
+            pieces, got = [], None
         else:
             got = ms.read_into(h, at, ptr, size)
             if not got:
