@@ -58,7 +58,7 @@ Rules:
 - The hook applies the mask to the keyboard data it hands the game (`GetDeviceState` and `GetDeviceData`). Only real keys are hidden. Keys put in through `Local\AOT3KeyInject` or `AOT3Hook_SetKey` are never blocked, so test tools keep working.
 - A key that was hidden when it went down stays hidden until it is released, even if the mask is cleared in between. Closing a menu with Esc therefore cannot let the game see the Esc that is still held. A key that went down before the mask turned on still gets its release, so the game never sees a stuck key.
 - Scan codes: Esc `0x01`, Enter `0x1C`, numpad Enter `0x9C`, Up `0xC8`, Down `0xD0`.
-- The mapping is created by the hook when the game starts, and by the first tool that asks for it if the game is not running yet. Both open the same one. Any tool may write it. When two tools want different keys, the last writer wins, so agree on the keys (the AOT3 Overlay writes the five above while a menu or a text prompt is open).
+- The mapping is created by the hook when the game starts, and by the first tool that asks for it if the game is not running yet. Both open the same one. Any tool may write it. A tool should add its keys to a fresh mask, put them back when another tool cleared them, and not clear a mask another tool still renews (the heartbeat changes without it). The AOT3 Overlay writes the five above while a menu or a text prompt is open, the AOT3 Menu adds Left, Right, Page Up and Page Down.
 
 The AOT3 Overlay is the first user: it blocks the keys while a menu or prompt is open and clears the block 0.3 s after it closes.
 

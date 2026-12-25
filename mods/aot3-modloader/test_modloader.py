@@ -243,6 +243,16 @@ class LoaderTests(unittest.TestCase):
                 f.write(hook_ini)
         return g
 
+    def mods_python(self, g):
+        """The Python of the mods and crash_dump.py where the download puts them, so the loader writes dumps with its helper."""
+        py, mod = os.path.join(g, "aot3mods", "runtime", "python"), os.path.join(g, "aot3mods", "mods", "aot3-modloader")
+        os.makedirs(py)
+        os.makedirs(mod)
+        python_host(py)
+        with open(os.path.join(py, "python%d%d._pth" % sys.version_info[:2]), "w", encoding="utf-8") as f:
+            f.write("\n".join(os.path.join(sys.base_prefix, d) for d in ("Lib", "DLLs")))
+        shutil.copy2(os.path.join(HERE, "crash_dump.py"), mod)
+
     def run_game(self, g, *check, di_calls=1, di_after_done=False, di_after_event=None):
         env = dict(os.environ)
         env["AOT3_TEST_DI_CALLS"] = str(di_calls)
@@ -398,20 +408,24 @@ class LoaderTests(unittest.TestCase):
             f.write(CRASH_CHILD)
         return run_hidden([os.path.join(g, "python.exe"), os.path.join(g, "crash.py"), os.path.join(g, "dinput8.dll")], cwd=g)
 
-    def test_a_crash_writes_a_dump(self):
-        g = self.game({"plugins\\b_plain.dll": self.fakes["plain"]})
-        p = self.crash(g)
-        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
-        self.assertIn("ready", p.stdout)
-        dumps = glob.glob(os.path.join(g, "aot3mods", "crashdumps", "crash_*.dmp"))
-        self.assertEqual(len(dumps), 1, p.stdout + p.stderr)
-        with open(dumps[0], "rb") as f:
-            self.assertEqual(f.read(4), b"MDMP")
-        log = read_log(g, "aot3_modloader.log")
-        self.assertIn("crash dumps on (small)", log)
-        self.assertIn("crash: exception 0xc0000005, small dump written to", log)
-        with open(os.path.join(g, "aot3_modloader.status.json"), encoding="utf-8") as f:
-            self.assertTrue(json.load(f)["crash_dumps"])
+    def test_a_crash_writes_a_dump_with_and_without_the_python_of_the_mods(self):
+        for helper in (True, False):
+            with self.subTest(helper=helper):
+                g = self.game({"plugins\\b_plain.dll": self.fakes["plain"]})
+                if helper:
+                    self.mods_python(g)
+                p = self.crash(g)
+                self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+                self.assertIn("ready", p.stdout)
+                dump, = glob.glob(os.path.join(g, "aot3mods", "crashdumps", "crash_*.dmp"))
+                with open(dump, "rb") as f:
+                    self.assertEqual(f.read(4), b"MDMP")
+                log = read_log(g, "aot3_modloader.log")
+                self.assertIn("crash dumps on (small)", log)
+                self.assertIn("crash: exception 0xc0000005, small dump written to", log)
+                self.assertEqual("written from inside the game" in log, not helper, log)
+                with open(os.path.join(g, "aot3_modloader.status.json"), encoding="utf-8") as f:
+                    self.assertTrue(json.load(f)["crash_dumps"])
 
     def test_with_dumps_off_a_dllmain_crash_promises_no_dump(self):
         # audit of 12 Dec 2026: the log said a dump "follows once the loader has started its worker" with dumps switched off
@@ -672,6 +686,8 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(by["plugins\\dinput8\\boom.dll"]["state"], "failed")
         self.assertTrue(by["plugins\\dinput8\\boom.dll"]["crashed"])
         self.assertEqual(by["plugins\\dinput8\\good.dll"]["state"], "loaded")
+        dump, = glob.glob(os.path.join(g, "aot3mods", "crashdumps", "crash_*.dmp"))
+        self.assertLess(os.path.getmtime(os.path.join(g, "aot3_modloader.status.json")), os.path.getmtime(dump), "the status waited for the dump")
 
     def test_crashes_in_dllmain_and_init_are_caught_the_other_plugins_still_load(self):
         files = {"plugins\\a_early_crash.dll": self.fakes["early_crash"], "plugins\\b_plain.dll": self.fakes["plain"],
@@ -697,7 +713,7 @@ class LoaderTests(unittest.TestCase):
         self.assertRegex(log, r"plugins\\a_early_crash.dll crashed in its DllMain \(exception 0xc0000005")
         self.assertRegex(log, r"plugins\\c_main_crash.dll crashed in its DllMain")
         self.assertRegex(log, r"plugins\\d_init_crash.dll crashed in AOT3Plugin_Init")
-        self.assertIn("crash dump of plugins\\a_early_crash.dll follows once the loader has started its worker", log)   # DllMain time: dbghelp is not loaded yet
+        self.assertIn("crash dump of plugins\\a_early_crash.dll follows once the loader has started its worker", log)   # DllMain time: no dump is written there
         dumps = glob.glob(os.path.join(g, "aot3mods", "crashdumps", "crash_*.dmp"))
         self.assertGreaterEqual(len(dumps), 3, dumps)
         for d in dumps:
@@ -709,6 +725,7 @@ class LoaderTests(unittest.TestCase):
         # own thread id and the crashed thread's registers. MiniDumpWriteDump then failed now and then with 0x80070018 (the
         # flaky test above, 2 of 15 runs on main) and a dump that was written showed the registers under the wrong thread.
         g = self.game({"plugins\\a_early_crash.dll": self.fakes["early_crash"], "plugins\\b_plain.dll": self.fakes["plain"]})
+        self.mods_python(g)
         r, log, status = self.run_game(g)
         with open(os.path.join(g, "events.txt")) as f:
             tids = [int(l.split()[2]) for l in f if l.startswith("attach a_early_crash.dll")]

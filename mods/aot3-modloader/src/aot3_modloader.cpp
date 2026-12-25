@@ -141,16 +141,67 @@ typedef BOOL(WINAPI* PFN_MiniDumpWriteDump)(HANDLE, DWORD, HANDLE, int, PVOID, P
 #pragma pack(push, 4)        // MINIDUMP_EXCEPTION_INFORMATION is 4 byte packed in dbghelp.h, the dump fails with error 998 otherwise
 struct DumpExceptionInfo { DWORD ThreadId; EXCEPTION_POINTERS* ExceptionPointers; BOOL ClientPointers; };
 #pragma pack(pop)
-static PFN_MiniDumpWriteDump g_writeDump = NULL;
+static PFN_MiniDumpWriteDump g_writeDump = NULL;   // for a dump from inside the game, when the helper cannot be started
+static bool g_dumpsReady = false;     // set by the worker: a dump can be written now
 static int g_crashDumps = 0;          // [CrashDump] EnableDumping, read in DllMain
 static LPTOP_LEVEL_EXCEPTION_FILTER g_prevFilter = NULL;
 static volatile LONG g_dumped = 0;
 static int g_fullDump = 0;
 
+// The dump is written by a process of its own: crash_dump.py, run by the Python of the mods. Written from inside the game,
+// MiniDumpWriteDump stopped every other thread and then waited for ever when one of them held the Windows loader lock or a heap lock.
+// The helper needs no lock of the game. Both sides stop at the deadline.
+enum { DUMP_WRITTEN = 0x20A07001, DUMP_WITHOUT_EXCEPTION = 0x20A07002 };     // exit codes of crash_dump.py, anything else is a Windows error
+static const DWORD kSmallDumpMs = 20000, kFullDumpMs = 300000;
+
+// Starts the helper and waits for it. False when it could not be started (no Python in aot3mods), else code is its exit code.
+static bool RunDumpHelper(EXCEPTION_POINTERS* ep, DWORD tid, int flags, const std::wstring& path, DWORD* code) {
+    const std::wstring mods = std::wstring(g_gameDir) + L"aot3mods\\", script = mods + L"mods\\aot3-modloader\\crash_dump.py";
+    std::wstring exe = mods + L"runtime\\python\\pythonw.exe";
+    if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) exe = mods + L"runtime\\python\\python.exe";
+    if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES || GetFileAttributesW(script.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    ULONGLONG deadline = GetTickCount64() + (g_fullDump ? kFullDumpMs : kSmallDumpMs);
+    wchar_t numbers[128];
+    swprintf_s(numbers, L"%lu %lu %llx %x %llu", GetCurrentProcessId(), tid, (unsigned long long)ep, flags, deadline);
+    // -I -S -B: no settings of the player's own Python, no packages, no cache files
+    std::wstring cmd = L"\"" + exe + L"\" -I -S -B \"" + script + L"\" " + numbers + L" \"" + path + L"\"";
+    STARTUPINFOW si = { sizeof(si) };
+    si.dwFlags = STARTF_USESHOWWINDOW | STARTF_FORCEOFFFEEDBACK;
+    si.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION pi = {};
+    // above normal: the game stands still while the dump is written, also on a busy PC
+    if (!CreateProcessW(exe.c_str(), &cmd[0], NULL, NULL, FALSE, CREATE_NO_WINDOW | ABOVE_NORMAL_PRIORITY_CLASS, NULL, mods.c_str(), &si, &pi)) return false;
+    CloseHandle(pi.hThread);
+    *code = WAIT_TIMEOUT;
+    ULONGLONG now = GetTickCount64();
+    // 5 s more than the helper gives itself, so it can let our threads go and end by itself
+    if (WaitForSingleObject(pi.hProcess, (DWORD)((deadline > now ? deadline - now : 0) + 5000)) == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, code);
+    else { TerminateProcess(pi.hProcess, WAIT_TIMEOUT); WaitForSingleObject(pi.hProcess, 2000); }
+    CloseHandle(pi.hProcess);
+    return true;
+}
+
+// The way without the Python of the mods: from inside the game, with no time limit.
+static DWORD WriteDumpHere(EXCEPTION_POINTERS* ep, DWORD tid, int flags, const std::wstring& path) {
+    if (!g_writeDump) return ERROR_PROC_NOT_FOUND;
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (f == INVALID_HANDLE_VALUE) return GetLastError();
+    DumpExceptionInfo info = { tid, ep, FALSE };
+    DWORD code = DUMP_WRITTEN;
+    if (!g_writeDump(GetCurrentProcess(), GetCurrentProcessId(), f, flags, &info, NULL, NULL)) {
+        // that thread may have ended since: a dump of the process without the exception record is still worth having
+        SetFilePointer(f, 0, NULL, FILE_BEGIN);
+        SetEndOfFile(f);
+        code = g_writeDump(GetCurrentProcess(), GetCurrentProcessId(), f, flags, NULL, NULL, NULL) ? DUMP_WITHOUT_EXCEPTION : GetLastError();
+    }
+    CloseHandle(f);
+    return code;
+}
+
 // Writes a dump for an exception. tag (may be NULL) is added to the file name. tid is the thread the exception happened on (0: this
 // one). Returns the path, or an empty string.
 static std::string WriteCrashDump(EXCEPTION_POINTERS* ep, const char* tag, DWORD tid = 0) {
-    if (!g_writeDump || !g_gameDir[0]) return std::string();
+    if (!g_dumpsReady || !g_gameDir[0]) return std::string();
     std::wstring dir = std::wstring(g_gameDir) + L"aot3mods\\";
     CreateDirectoryW(dir.c_str(), NULL);
     dir += L"crashdumps\\";
@@ -162,33 +213,29 @@ static std::string WriteCrashDump(EXCEPTION_POINTERS* ep, const char* tag, DWORD
     swprintf_s(name, L"crash_%04d_%02d_%02d_%02d_%02d_%02d%ls%ls.dmp", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond,
                suffix[0] ? L"_" : L"", suffix);
     std::wstring path = dir + name;
-    HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (f == INVALID_HANDLE_VALUE) { Log("crash: could not create %s, error %lu", Utf8(path).c_str(), GetLastError()); return std::string(); }
     // The registers in ep belong to the thread the exception happened on, so the dump files them under that thread. A dump written
     // later by the worker (a crash in an early plugin's DllMain) gave the worker's own id here: the dump then failed now and then
     // with 0x80070018 (the registers' stack is not the worker's) and a written one showed them under the wrong thread.
-    DumpExceptionInfo info = { tid ? tid : GetCurrentThreadId(), ep, FALSE };
+    if (!tid) tid = GetCurrentThreadId();
     // MiniDumpNormal plus thread info, unloaded modules and the memory the stacks point at (small, enough for a stack trace),
     // or a full memory dump with handles (large, everything)
     const int smallFlags = 0x00000040 | 0x00000020 | 0x00001000 | 0x00000001;   // IndirectlyReferencedMemory, UnloadedModules, ThreadInfo, DataSegs
     const int fullFlags = 0x00000002 | 0x00000004 | 0x00000020 | 0x00001000;    // FullMemory, HandleData, UnloadedModules, ThreadInfo
-    BOOL ok = g_writeDump(GetCurrentProcess(), GetCurrentProcessId(), f, g_fullDump ? fullFlags : smallFlags, ep ? &info : NULL, NULL, NULL);
-    DWORD err = ok ? 0 : GetLastError();
-    if (!ok && ep) {
-        // that thread may have ended since: a dump of the process without the exception record is still worth having
-        SetFilePointer(f, 0, NULL, FILE_BEGIN);
-        SetEndOfFile(f);
-        ok = g_writeDump(GetCurrentProcess(), GetCurrentProcessId(), f, g_fullDump ? fullFlags : smallFlags, NULL, NULL, NULL);
-        if (ok) Log("crash: the dump with the exception could not be written (error %lu), written without it", err);
+    const int flags = g_fullDump ? fullFlags : smallFlags;
+    DWORD code = 0;
+    if (!RunDumpHelper(ep, tid, flags, path, &code)) {
+        Log("crash: the dump is written from inside the game, the Python of the mods could not be started");
+        code = WriteDumpHere(ep, tid, flags, path);
     }
-    CloseHandle(f);
-    if (ok) {
-        Log("crash: exception 0x%08lx, %s dump written to %s", ep && ep->ExceptionRecord ? ep->ExceptionRecord->ExceptionCode : 0,
+    if (code == DUMP_WITHOUT_EXCEPTION) Log("crash: the dump with the exception could not be written, written without it");
+    if (code == DUMP_WRITTEN || code == DUMP_WITHOUT_EXCEPTION) {
+        Log("crash: exception 0x%08lx, %s dump written to %s", ep->ExceptionRecord->ExceptionCode,
             g_fullDump ? "full" : "small", Utf8(path).c_str());
         return Utf8(path);
     }
-    DeleteFileW(path.c_str());
-    Log("crash: the dump could not be written, error %lu", err);
+    // half a dump is no use. A virus scanner may hold the file for a moment
+    for (int i = 0; i < 20 && !DeleteFileW(path.c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND; i++) Sleep(100);
+    Log("crash: the dump could not be written, error %lu%s", code, code == WAIT_TIMEOUT ? " (it took too long)" : "");
     return std::string();
 }
 
@@ -196,7 +243,7 @@ static std::string WriteCrashDump(EXCEPTION_POINTERS* ep, const char* tag, DWORD
 // Everything of another mod that the loader calls (LoadLibrary and so its DllMain, AOT3Plugin_Init, DirectInput8Create, the
 // DirectInput hand-off) runs inside __try. The exception is copied (the record and the register context), the call returns a
 // failure, and the file is switched off for the rest of this run. The dump is written from the copy. DllMain of an early plugin
-// runs before dbghelp could be loaded (never under the loader lock), so those dumps wait in g_pending and the worker writes them.
+// runs under the loader lock, where no process is started and waited for, so those dumps wait in g_pending and the worker writes them.
 struct Caught { DWORD code; EXCEPTION_RECORD er; CONTEXT ctx; DWORD tid; };   // tid: the thread the exception happened on
 struct Pending { bool used; char who[160]; Caught c; };
 static Pending g_pending[4];
@@ -223,7 +270,7 @@ static void DumpCaught(const char* who, const Caught& c) {
 
 static void ReportCaught(const char* who, const char* where, const Caught& c) {
     Log("%s crashed in %s (exception 0x%08lx at %p), the loader goes on without it", who, where, c.code, c.er.ExceptionAddress);
-    if (g_writeDump) { DumpCaught(who, c); return; }
+    if (g_dumpsReady) { DumpCaught(who, c); return; }
     if (!g_crashDumps) return;            // dumps are off: the worker never writes one, so none is promised
     for (auto& pd : g_pending) {
         if (pd.used) continue;
@@ -286,7 +333,16 @@ static void SafeRelease(void* obj, Caught* c, bool* crashed) {
 
 namespace fmw { static void FlushServed(bool leaving); }       // filemods_win.h
 static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* ep) {
-    if (InterlockedExchange(&g_dumped, 1) == 0) WriteCrashDump(ep, NULL);
+    static volatile LONG owner = 0;                                       // the thread whose crash is being dumped
+    const LONG me = (LONG)GetCurrentThreadId();
+    if (InterlockedExchange(&g_dumped, 1) == 0) {
+        InterlockedExchange(&owner, me);
+        WriteCrashDump(ep, NULL);
+        InterlockedExchange(&g_dumped, 2);
+    } else {
+        // a second thread that crashes meanwhile must not end the game under the helper (WriteCrashDump always comes back)
+        while (g_dumped == 1 && owner != me) Sleep(20);
+    }
     fmw::FlushServed(false);                                             // the last files the game opened
     return g_prevFilter ? g_prevFilter(ep) : EXCEPTION_CONTINUE_SEARCH;   // the game's own crash handling goes on as before
 }
@@ -295,11 +351,12 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* ep) {
 static void PrepareCrashDumps() {
     wchar_t sys[MAX_PATH];
     UINT n = GetSystemDirectoryW(sys, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH - 16) return;
-    wcscat_s(sys, L"\\dbghelp.dll");
-    HMODULE h = LoadLibraryW(sys);
-    g_writeDump = h ? (PFN_MiniDumpWriteDump)GetProcAddress(h, "MiniDumpWriteDump") : NULL;
-    if (!g_writeDump) { Log("crash dumps off: dbghelp.dll could not be loaded"); return; }
+    if (n && n < MAX_PATH - 16) {
+        wcscat_s(sys, L"\\dbghelp.dll");
+        HMODULE h = LoadLibraryW(sys);
+        g_writeDump = h ? (PFN_MiniDumpWriteDump)GetProcAddress(h, "MiniDumpWriteDump") : NULL;
+    }
+    g_dumpsReady = true;
     g_prevFilter = SetUnhandledExceptionFilter(CrashFilter);
     Log("crash dumps on (%s), written to aot3mods\\crashdumps", g_fullDump ? "full memory" : "small");
 }
@@ -427,7 +484,7 @@ static void WriteStatus() {
     s += std::string(",\n \"written\": \"") + when + "\",\n \"entry\": \"" + (g_viaXaudio ? "XAudio2_9.dll" : "dinput8.dll") + "\",\n \"direct_input_hooked\": " +
          (g_diHooked ? "true" : "false") + ",\n \"phase\": \"" +
          (g_phase >= 2 ? "done" : g_phase == 1 ? "early" : "starting") + "\",\n \"settings\": \"" + ml::JsonEscape(g_settingsFrom) +
-         "\",\n \"crash_dumps\": " + (g_writeDump ? "true" : "false") + ",\n \"plugins\": [";
+         "\",\n \"crash_dumps\": " + (g_dumpsReady ? "true" : "false") + ",\n \"plugins\": [";
     for (size_t i = 0; i < g_plugins.size(); i++) {
         const Plugin& p = g_plugins[i];
         s += std::string(i ? ",\n" : "\n") + "  {\"file\": \"" + ml::JsonEscape(Utf8(p.rel)) + "\", \"kind\": \"" + ml::KindName(p.kind) +
@@ -698,7 +755,7 @@ static FARPROC SysProc(const char* name) {
 
 // A chained file that crashed is "failed" and "crashed" in the status file, so the Mods tab shows it as failed (live round L24
 // found it still "loaded"). Before the worker is done only the record changes, the worker's last write (under the same lock)
-// picks it up. After that the file is written again here.
+// picks it up. After that the file is written again here. Called before the dump is written, which takes a moment.
 static void MarkChainCrash(size_t index, const char* why) {
     if (g_lockReady) EnterCriticalSection(&g_lock);
     Plugin& p = g_plugins[index];
@@ -743,8 +800,8 @@ static HRESULT ChainCreate(HINSTANCE hinst, DWORD ver, REFIID riid, LPVOID* out,
         HRESULT hr = SafeCreate(ce.fn, hinst, ver, riid, &obj, outer, &caught, &crashed);
         if (crashed) {
             InterlockedExchange(&ce.crashed, 1);
-            ReportCaught(name.c_str(), "DirectInput8Create", caught);
             MarkChainCrash(ce.index, "crashed in DirectInput8Create, left out for the rest of this start");
+            ReportCaught(name.c_str(), "DirectInput8Create", caught);
             summary += " " + name + " crashed,";
             continue;
         }
@@ -758,8 +815,8 @@ static HRESULT ChainCreate(HINSTANCE hinst, DWORD ver, REFIID riid, LPVOID* out,
             SafeRelease(obj, &caught, &relCrashed);
             if (relCrashed) {
                 InterlockedExchange(&ce.crashed, 1);
-                ReportCaught(name.c_str(), "Release of its DirectInput object", caught);
                 MarkChainCrash(ce.index, "crashed in the Release of its DirectInput object, left out for the rest of this start");
+                ReportCaught(name.c_str(), "Release of its DirectInput object", caught);
             }
             else note(name, "hooked in");
         }
@@ -808,8 +865,8 @@ extern "C" HRESULT WINAPI Fwd_DirectInput8Create(HINSTANCE hinst, DWORD ver, REF
                 if (crashed) {
                     p.crashed = true;
                     p.note = "crashed in AOT3Plugin_DirectInputCreated, it gets no more calls";
-                    ReportCaught(Utf8(p.rel).c_str(), "AOT3Plugin_DirectInputCreated", caught);
                     if (g_phase >= 2) WriteStatus();      // before that the worker's last write has it
+                    ReportCaught(Utf8(p.rel).c_str(), "AOT3Plugin_DirectInputCreated", caught);
                 }
             }
         }

@@ -26,6 +26,7 @@
   "mlui_art.py",
   "mlui_win.py",
   "othermods.py",
+  "crash_dump.py",
   "liberio_mode.py",
   "Liberio Mode ON.bat",
   "Liberio Mode OFF.bat",

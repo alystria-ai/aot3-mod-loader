@@ -201,7 +201,7 @@ The window is the Launcher part `modloaderui` (port 8805). What it keeps goes to
 
 The loader itself reads `[General] EnablePlugins`, `[Plugins] DelayMs`, `[Plugins] LoadAsi`, the `[CrashDump]` keys and `[FileMods] Enable`. The older file `plugins\aot3_modloader.ini` (`[loader]` with `enabled`, `delay_ms`, `asi`) still works, and `ModLoader-settings.ini` wins when both have a key.
 
-**Crash dumps.** When the game crashes, the loader writes `aot3mods\crashdumps\crash_<date and time>.dmp` (a small dump, a few MB) and then lets the crash go on as before. `FullMemoryDump=1` writes the whole memory instead (several GB). `EnableDumping=0` turns it off. Attach the newest dump to a bug report.
+**Crash dumps.** When the game crashes, the loader writes `aot3mods\crashdumps\crash_<date and time>.dmp` (a small dump, a few MB) and then lets the crash go on as before. The dump is written by a hidden helper process, `crash_dump.py` run by the mods' own Python, because writing it from inside the game could freeze the game. It gets 20 seconds (5 minutes for a full dump). Without that Python the loader writes the dump from inside the game. `FullMemoryDump=1` writes the whole memory instead (several GB). `EnableDumping=0` turns it off. Attach the newest dump to a bug report.
 
 **Start without plugins.** Add `--disable-modloader` to the launch options of the game in Steam. No plugin loads that time and DirectInput still works.
 
