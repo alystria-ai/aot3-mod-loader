@@ -65,7 +65,7 @@ import difflib
 import re
 from types import SimpleNamespace
 
-VERSION = "0.1.8"
+VERSION = "0.1.9"
 
 EVENT_TYPES = ("game_started", "game_stopped", "area_changed", "objective_changed", "unit_appeared", "unit_left",
                "squad_formed", "calm_started", "calm_ended", "battle_started", "battle_ended", "moment_started", "moment_ended",
