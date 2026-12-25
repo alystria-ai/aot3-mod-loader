@@ -26,11 +26,13 @@ class PartEnvTests(unittest.TestCase):
     def test_a_started_part_sees_the_variable(self):
         script = os.path.join(self.work, "env_dump.py")
         with open(script, "w") as f:
-            f.write("import json, os, platform, sys\njson.dump([os.environ.get('OPENBLAS_NUM_THREADS'), sys.modules['_wmi'], bool(platform.machine())], open('env.json', 'w'))\n")
+            f.write("import json, os, platform, ssl, sys, urllib.request\nreads = []\nssl.SSLContext.load_default_certs = lambda *a, **k: reads.append(1)\n"
+                    "opener = urllib.request.build_opener()\nbuilt = len(reads)\ntry:\n    opener.open('https://127.0.0.1:1/', timeout=1)\nexcept OSError:\n    pass\n"
+                    "json.dump([os.environ.get('OPENBLAS_NUM_THREADS'), sys.modules['_wmi'], bool(platform.machine()), built, len(reads)], open('env.json', 'w'))\n")
         logs = os.path.join(self.work, "logs")
         os.makedirs(logs)
         with self.without_blas_var(), mock.patch.object(comp, "LOGS", logs):
             proc = comp.spawn("envpart", {"cmd": [sys.executable, "env_dump.py"], "cwd": self.work}, clean=False)
             self.assertEqual(proc.wait(timeout=30), 0)
         with open(os.path.join(self.work, "env.json")) as f:
-            self.assertEqual(json.load(f), ["1", None, True])
+            self.assertEqual(json.load(f), ["1", None, True, 0, 1], "the certificates of Windows are read at the first https request, not before")
