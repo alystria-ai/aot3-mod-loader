@@ -30,7 +30,7 @@
 #include "hook_sites.h"
 #include "bytepatch.h"
 
-#define AOT3HOOK_VERSION 29      // AOT3Hook_Version(), the status file and the first log line
+#define AOT3HOOK_VERSION 30      // AOT3Hook_Version(), the status file and the first log line
 #include "find_table.h"
 #include "foundsites.h"
 #include "inputrules.h"

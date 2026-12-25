@@ -2,7 +2,7 @@
 
 The general hook for Attack on Titan 3 (PC, Steam), a plugin of AOT3 Mod Loader. It is one file, `plugins\aot3_hook.dll`. Other mods build on it, it does nothing you can see by itself.
 
-Version 29, made for the Steam build of December 2026 (AOT3.exe sha256 `7025ed92 3ee5561d ...`). Up to v27 AOT3 Hook was the `dinput8.dll` itself. From v28 AOT3 Mod Loader is the `dinput8.dll`, and the hook is one of its plugins.
+Version 30, made for the Steam build of December 2026 (AOT3.exe sha256 `7025ed92 3ee5561d ...`). Up to v27 AOT3 Hook was the `dinput8.dll` itself. From v28 AOT3 Mod Loader is the `dinput8.dll`, and the hook is one of its plugins.
 
 ## What it does
 
@@ -14,7 +14,7 @@ Version 29, made for the Steam build of December 2026 (AOT3.exe sha256 `7025ed92
 
 | Export | Meaning |
 |---|---|
-| `int AOT3Hook_Version()` | 29 |
+| `int AOT3Hook_Version()` | 30 |
 | `int AOT3Hook_IsGameForeground()` | 1 when the game window is in front |
 | `int AOT3Hook_SetKey(int scanCode, int down)` | press (1) or release (0) a DirectInput scan code |
 | `HWND AOT3Hook_GameWindow()` | the game window |

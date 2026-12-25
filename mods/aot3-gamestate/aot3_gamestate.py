@@ -76,7 +76,7 @@ import oldunits  # noqa: E402  the units of a level that is over, told apart fro
 import identity  # noqa: E402  who each unit is, from the game's own actor table (the name id the game itself uses)
 import namelayer  # noqa: E402  the names a file mod puts in the game's name table (read through the Mod Loader's file layering)
 
-VERSION = "0.1.25"
+VERSION = "0.1.26"
 STATE_FILE = os.path.join(PROTO, "state", "game_state.json")
 LOG = os.path.join(PROTO, "state", "gamestate.log")
 MISSION_LOG = os.path.join(PROTO, "state", "mission_ids.log")   # every new story mission id with the task text, to fill mission_stages.json
