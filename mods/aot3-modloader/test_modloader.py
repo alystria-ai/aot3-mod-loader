@@ -817,7 +817,7 @@ class LoaderTests(unittest.TestCase):
         self.assertTrue(by["plugins\\aot3_ai.dll"]["init"])
         self.assertLess(log.index("plugin loaded: plugins\\aot3_hook.dll (early)"), log.index("DirectInput8Create ver 0x800"))
         hook_log = read_log(g, "aot_bg_mod.log")
-        self.assertIn("AOT3 Hook v29 loaded (plugin of AOT3 Mod Loader", hook_log)
+        self.assertIn("AOT3 Hook v30 loaded (plugin of AOT3 Mod Loader", hook_log)
         self.assertIn("key block ready", hook_log)
         self.assertIn("CreateDevice wrapped", hook_log)
         self.assertNotIn("plugin loaded", hook_log)          # the hook loads no plugins of its own any more
