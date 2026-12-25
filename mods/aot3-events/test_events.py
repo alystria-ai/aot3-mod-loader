@@ -164,6 +164,13 @@ class AreaObjectiveTests(unittest.TestCase):
         r.hold(mk(location=self.AREA), 5)
         self.assertEqual(len(r.of("area_changed")), 1)
 
+    def test_a_new_mission_on_a_stage_without_a_number_has_no_area(self):
+        r = Run().boot()
+        r.hold(mk(location=self.AREA, mission_id=1), 5)
+        for snap, area in ((mk(mission_id=1), self.AREA), (mk(mission_id=2), None), (mk(location=self.AREA, mission_id=2), self.AREA)):
+            r.hold(snap, 5)
+            self.assertEqual(r.p.view()["area"], area)
+
     def test_a_game_restart_forgets_the_task_and_the_next_first_reading_is_a_baseline_again(self):
         r = Run().boot()
         r.hold(mk(objective="Talk with Commander Pixis"), 5)

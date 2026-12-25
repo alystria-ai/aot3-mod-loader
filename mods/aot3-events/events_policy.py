@@ -497,6 +497,10 @@ class Policy:
                                                       "place": place.strip(), "previous": prev_name, "previous_stage_id": prev})
                 bad.append("area")
             ch, prev = self.obj_t.feed(snap.get("mission_id"), now, tn.obj_confirm_s)
+            if snap.get("stage_id") is not None:
+                self.area = self._stage_names.get(self.area_t.value)
+            elif ch and prev is not None:
+                self.area = None          # another mission on a stage the game gives no number (a battle): the last place is not true any more
             if ch:
                 text = objective_text(snap, scr)
                 prev_text = self._mission_texts.get(prev)
