@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "gameexe.h"
+#include "quietlog.h"
 #include "gamefront.h"
 #include "keyblock.h"
 #include "hook_sites.h"
@@ -40,15 +41,13 @@
 static wchar_t g_gameDir[MAX_PATH] = { 0 };
 static int IniInt(const wchar_t* key, int def);
 
-static void LogLine(const char* text) {
+static void LogWrite(const char* lines) {
     if (!g_gameDir[0]) return;
     wchar_t path[MAX_PATH + 32];
     swprintf_s(path, L"%lsaot_bg_mod.log", g_gameDir);
     FILE* f = _wfopen(path, L"a");
     if (!f) return;
-    SYSTEMTIME st;
-    GetLocalTime(&st);
-    fprintf(f, "%02d:%02d:%02d.%03d %s\n", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, text);
+    fputs(lines, f);
     fclose(f);
 }
 
@@ -107,9 +106,7 @@ typedef HRESULT(WINAPI* PFN_CreateDevice)(void*, REFGUID, void**, IUnknown*);
 typedef HRESULT(WINAPI* PFN_GetDeviceState)(void*, DWORD, void*);
 typedef HRESULT(WINAPI* PFN_GetDeviceData)(void*, DWORD, void*, DWORD*, DWORD);
 typedef HRESULT(WINAPI* PFN_SetCoop)(void*, HWND, DWORD);
-// v21 diagnostics: how the game reads the mouse (data format, poll sizes, real button events).
 typedef HRESULT(WINAPI* PFN_SetDataFormat)(void*, const void*);
-static LONG g_mStateCalls = 0, g_mDataCalls = 0;
 // aot3hook.ini [hook] input_background=1: the old behaviour (every keyboard and mouse forced to nonexclusive background, every
 // failure hidden). Default 0: the game's own cooperative level, see inputrules.h.
 static volatile LONG g_forceBackground = 0;
@@ -244,10 +241,6 @@ static void KbNote(bool active) {
 
 static HRESULT WINAPI HookGetDeviceState(void* dev, DWORD cb, void* data) {
     HRESULT hr = ((PFN_GetDeviceState)RealFn(dev, 9))(dev, cb, data);
-    if (IsMouse(dev)) {
-        LONG n = InterlockedIncrement(&g_mStateCalls);
-        if (n == 1 || n % 3000 == 0) { char m[96]; sprintf_s(m, "mouse GetDeviceState call %ld cb %lu hr 0x%lx", n, cb, (DWORD)hr); LogLine(m); }
-    }
     if (IsMouse(dev) && data && cb >= 16) {
         LONG* axes = (LONG*)data;
         BYTE* btn = (BYTE*)data + 12;
@@ -282,14 +275,6 @@ static HRESULT WINAPI HookGetDeviceData(void* dev, DWORD cbObj, void* rgdod, DWO
         DWORD mcap = inOut ? *inOut : 0;
         HRESULT mhr = ((PFN_GetDeviceData)RealFn(dev, 10))(dev, cbObj, rgdod, inOut, flags);
         DWORD mgot = (SUCCEEDED(mhr) && inOut) ? *inOut : 0;
-        {
-            LONG n = InterlockedIncrement(&g_mDataCalls);
-            if (n == 1 || n % 3000 == 0) { char m[128]; sprintf_s(m, "mouse GetDeviceData call %ld cbObj %lu cap %lu flags 0x%lx hr 0x%lx", n, cbObj, mcap, flags, (DWORD)mhr); LogLine(m); }
-            for (DWORD k = 0; rgdod && k < mgot && cbObj >= 16; k++) {
-                DWORD ofs = *(DWORD*)((BYTE*)rgdod + (size_t)k * cbObj);
-                if (ofs >= 12) { char m[96]; sprintf_s(m, "real mouse event ofs %lu data 0x%lx", ofs, ((DWORD*)((BYTE*)rgdod + (size_t)k * cbObj))[1]); LogLine(m); }
-            }
-        }
         bool mfront = GameIsForeground();
         if (PassFailureOn(FAILED(mhr), mfront, g_forceBackground != 0)) return mhr;
         if (BlankRealData(FAILED(mhr), mfront, g_forceBackground != 0)) { mgot = 0; mhr = S_OK; }
@@ -697,6 +682,7 @@ static DWORD WINAPI LateSearchThread(LPVOID) {
 // Called by AOT3 Mod Loader on its worker about 3 s after the game started.
 extern "C" __declspec(dllexport) void __cdecl AOT3Plugin_Init(int loaderVersion) {
     (void)loaderVersion;
+    StartLogThread();
     if (!g_lateSearch) return;
     g_lateSearch = false;
     HANDLE t = CreateThread(NULL, 0, LateSearchThread, NULL, 0, NULL);
@@ -765,6 +751,7 @@ extern "C" __declspec(dllexport) HWND __cdecl AOT3Hook_GameWindow() {
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID reserved) {
     (void)reserved;
+    if (reason == DLL_PROCESS_DETACH) LogFlush(true);
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(hinst);
         InitGameDir();

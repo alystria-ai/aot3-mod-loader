@@ -50,7 +50,12 @@ static std::vector<std::string> g_hooked;
 static std::vector<std::string> g_notes;                    // things the status file and Support should know
 static bool g_enabled = false, g_active = false;
 static size_t g_gameLen = 0;
-static CRITICAL_SECTION g_fmLock;
+static CRITICAL_SECTION g_fmLock;                            // g_fresh only, held for a moment
+static CRITICAL_SECTION g_writeLock;                        // one writer of the log lines and the status file at a time
+static bool g_fmLockReady = false;
+static HANDLE g_freshEvent = NULL;
+struct Fresh { const fm::Redirect* r; SYSTEMTIME at; };
+static std::vector<Fresh> g_fresh;                          // files the game opened for the first time, not yet in the log and status
 static SRWLOCK g_findLock = SRWLOCK_INIT;
 static std::set<void*> g_finds;                             // our own find handles (a listing with extra names)
 
@@ -310,18 +315,65 @@ static std::string ModName(int planIndex) {
 
 static void WriteFileModsStatus();
 
+// On the game's own thread: a first open is only noted. A load can open thousands of files, so the log and the status file are
+// written by ServedThread, four times a second at most.
 static void Served(const fm::Redirect& r) {
     auto it = g_served.find(r.rel);
     if (it == g_served.end() || InterlockedExchange(&it->second, 1) != 0) return;
-    if (r.kind == "archive")
-        Log("file mods: the game mounts %s, %u entr%s from %s (%s)", Utf8(fm::LeafOf(r.rel)).c_str(), (unsigned)r.entries,
-            r.entries == 1 ? "y" : "ies", ModName(r.mod).c_str(), Utf8(r.source).c_str());
-    else
-        Log("file mods: the game reads %s from %s (%s)", Utf8(r.rel).c_str(), ModName(r.mod).c_str(),
-            r.kind == "replace" ? "in place of its own file" : "a file the game does not have");
+    Fresh f = { &r };
+    GetLocalTime(&f.at);
     EnterCriticalSection(&g_fmLock);
-    WriteFileModsStatus();
+    g_fresh.push_back(f);
     LeaveCriticalSection(&g_fmLock);
+    SetEvent(g_freshEvent);
+}
+
+static void WriteServed(const std::vector<Fresh>& fresh) {
+    std::string lines;
+    for (const Fresh& f : fresh) {
+        const fm::Redirect& r = *f.r;
+        lines += LogTime(f.at) + "file mods: the game ";
+        if (r.kind == "archive")
+            lines += "mounts " + Utf8(fm::LeafOf(r.rel)) + ", " + std::to_string(r.entries) + (r.entries == 1 ? " entry" : " entries") +
+                     " from " + ModName(r.mod) + " (" + Utf8(r.source) + ")\n";
+        else
+            lines += "reads " + Utf8(r.rel) + " from " + ModName(r.mod) +
+                     (r.kind == "replace" ? " (in place of its own file)\n" : " (a file the game does not have)\n");
+    }
+    LogLines(lines.c_str());
+    WriteFileModsStatus();
+}
+
+// Also called when the game crashes or ends, for the last moment. leaving: the other threads are gone and one may have held a lock, so
+// nothing waits. An entry leaves the list only once it is written: a thread that ends in the middle loses none.
+static void FlushServed(bool leaving) {
+    if (!g_fmLockReady) return;
+    bool mine = true;
+    if (leaving) mine = TryEnterCriticalSection(&g_writeLock) != 0;
+    else EnterCriticalSection(&g_writeLock);
+    std::vector<Fresh> fresh;
+    if (!leaving) EnterCriticalSection(&g_fmLock);
+    if (!leaving || TryEnterCriticalSection(&g_fmLock)) {
+        fresh = g_fresh;
+        LeaveCriticalSection(&g_fmLock);
+    }
+    if (!fresh.empty()) {
+        WriteServed(fresh);
+        if (!leaving) {
+            EnterCriticalSection(&g_fmLock);
+            g_fresh.erase(g_fresh.begin(), g_fresh.begin() + fresh.size());
+            LeaveCriticalSection(&g_fmLock);
+        }
+    }
+    if (mine) LeaveCriticalSection(&g_writeLock);
+}
+
+static DWORD WINAPI ServedThread(LPVOID) {
+    while (WaitForSingleObject(g_freshEvent, INFINITE) == WAIT_OBJECT_0) {
+        Sleep(250);
+        FlushServed(false);
+    }
+    return 0;
 }
 
 static bool ReadOnlyOpen(DWORD access, DWORD disp) {
@@ -583,7 +635,8 @@ static void WriteFileModsStatus() {
     s += g_plan.conflicts.empty() ? "]\n}\n" : "\n ]\n}\n";
     std::wstring path = std::wstring(g_gameDir) + L"aot3_filemods.status.json";
     std::wstring tmp = path + L".part";
-    HANDLE f = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+    // shared: when the game ends in the middle of a write, the file is still open and the last write goes over it
+    HANDLE f = CreateFileW(tmp.c_str(), GENERIC_WRITE, FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, CREATE_ALWAYS, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return;
     DWORD put = 0;
     BOOL ok = WriteFile(f, s.data(), (DWORD)s.size(), &put, NULL);
@@ -692,6 +745,9 @@ static bool PrepareGuard() {
 // Called from DllMain. off: --disable-modloader was given.
 static void Install(bool off) {
     InitializeCriticalSection(&g_fmLock);
+    InitializeCriticalSection(&g_writeLock);
+    g_fmLockReady = true;
+    g_freshEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
     g_gameLen = wcslen(g_gameDir);
     DWORD at = GetFileAttributesW(FilesDir().c_str());
     bool folder = at != INVALID_FILE_ATTRIBUTES && (at & FILE_ATTRIBUTE_DIRECTORY);
@@ -739,6 +795,8 @@ static void Install(bool off) {
         (unsigned)g_plan.conflicts.size(), g_plan.conflicts.size() == 1 ? "" : "s", GetTickCount() - t0, names.empty() ? "nothing" : names.c_str());
     if (!g_active) g_notes.push_back("no file import of the game could be hooked, nothing is served");
     WriteFileModsStatus();
+    HANDLE t = g_active ? CreateThread(NULL, 0, ServedThread, NULL, 0, NULL) : NULL;     // runs once the game's DLLs are loaded
+    if (t) CloseHandle(t);
 }
 
 }  // namespace fmw

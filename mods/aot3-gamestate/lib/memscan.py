@@ -139,6 +139,19 @@ def read_into(h, addr, ptr, size):
     return got.value
 
 
+BLOCK = 256 * 2**10           # one read of a scan over the whole game: it stays in the processor's cache
+
+
+def block_reader(h):
+    """read(addr, size) for a scan, size up to BLOCK and a little: always the same buffer, so what it returned is gone with the next call."""
+    buf = np.empty(BLOCK + PAGE, np.uint8)
+
+    def read_block(addr, size):
+        n = read_into(h, addr, buf.ctypes.data, min(size, len(buf)))
+        return buf[:n] if n else None
+    return read_block
+
+
 PAGE = 4096
 _psapi = ctypes.WinDLL("psapi", use_last_error=True)
 _psapi.QueryWorkingSetEx.argtypes = [wt.HANDLE, ctypes.c_void_p, wt.DWORD]

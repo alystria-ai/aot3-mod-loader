@@ -111,6 +111,11 @@ class CameraPairTests(unittest.TestCase):
         self.assertEqual(hits, [BASE + 0x80])
         self.assertEqual(aot_cam.scan(reader, regions, lambda: None), [])
         self.assertEqual(aot_cam.scan(reader, regions, e["player_cm"], stop=lambda: True), [])
+        # a pair that lies across the edge of two reads of the scan is found, and found once
+        start = BASE + 0x90 - aot_cam.BLOCK
+        whole = bytes(aot_cam.BLOCK - 0x90) + buf_of(e, 0) + bytes(aot_cam.BLOCK)
+        hits = aot_cam.scan(lambda addr, n: whole[addr - start:addr - start + n], [(start, len(whole))], e["player_cm"])
+        self.assertEqual(hits, [BASE + 0x80])
 
 
 def pair_bytes(eye, target):

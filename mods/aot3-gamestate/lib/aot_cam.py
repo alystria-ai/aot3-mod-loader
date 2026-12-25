@@ -34,6 +34,7 @@ EYE_MIN_CM, EYE_MAX_CM = 120.0, 1500.0   # eye to target distance
 RESCAN_S = 20.0
 RESCAN_MAX_S = 300.0   # after scans that found nothing the next one waits twice as long each time, up to this (a cutscene or a menu level)
 CHUNK = 64 * 2 ** 20
+BLOCK = 256 * 2 ** 10  # one read of the scan (memscan.BLOCK)
 
 
 def yaw_deg(eye, target):
@@ -67,14 +68,14 @@ def find_in_buffer(buf, base, player_cm):
     if n < 32:
         return []
     f = np.frombuffer(buf[:n], np.float32).reshape(-1, 4)
-    px, py = player_cm[0], player_cm[1]
-    with np.errstate(all="ignore"):
-        near_z = np.zeros(len(f), bool)
-        for off in UNIT_Z_OFFSETS:
-            near_z |= np.abs(f[:, 2] - (player_cm[2] - off)) <= NEAR_CM
-        t = (f[:, 3] == 1.0) & (np.abs(f[:, 0] - px) <= NEAR_CM) & (np.abs(f[:, 1] - py) <= NEAR_CM) & near_z
     out = []
-    for i in np.nonzero(t)[0]:
+    with np.errstate(all="ignore"):
+        t = f[:, 3] == 1.0
+        if t.any():                      # nearly every row falls here, pair_ok looks at the few that are left
+            for axis in (0, 1):
+                t &= f[:, axis] >= player_cm[axis] - NEAR_CM - 1.0
+                t &= f[:, axis] <= player_cm[axis] + NEAR_CM + 1.0
+    for i in np.flatnonzero(t):
         if i == 0:
             continue
         e = f[i - 1]
@@ -107,12 +108,14 @@ def scan(read, regions, player_cm, limit=400, stop=None, runs=None, stats=None):
                         stats["skipped_bytes"] = stats.get("skipped_bytes", 0) + n - sum(ln for _, ln in resident)
                     pieces = resident
             for off, ln in pieces:
-                data = read(base + p + off, ln)
-                if data is None:
-                    continue
-                if stats is not None:
-                    stats["bytes"] = stats.get("bytes", 0) + len(data)
-                found += find_in_buffer(data, base + p + off, me)
+                for at in range(off, off + ln, BLOCK):
+                    lead = 16 if at > off else 0        # the last row of the block before, a pair may lie across the edge
+                    data = read(base + p + at - lead, min(BLOCK, off + ln - at) + lead)
+                    if data is None:
+                        continue
+                    if stats is not None:
+                        stats["bytes"] = stats.get("bytes", 0) + len(data) - lead
+                    found += find_in_buffer(data, base + p + at - lead, me)
             if len(found) >= limit:
                 return found
     return found
