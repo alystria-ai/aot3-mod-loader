@@ -1,4 +1,4 @@
-// AOT3 Hook v29, the aot3_hook.dll plugin of AOT3 Mod Loader (plugins\aot3_hook.dll). Up to v27 it was the dinput8.dll itself.
+// AOT3 Hook, the aot3_hook.dll plugin of AOT3 Mod Loader (plugins\aot3_hook.dll). Up to v27 it was the dinput8.dll itself.
 // It keeps the game running in the background, wraps the keyboard and mouse for injected keys and the key block, and exports
 // a small API. The notes that follow are the v18 history.
 // Goal: the demo keeps running and accepts posted key messages while it is NOT
@@ -30,6 +30,8 @@
 #include "hook_sites.h"
 #include "bytepatch.h"
 
+#define AOT3HOOK_STR2(x) #x
+#define AOT3HOOK_STR(x) AOT3HOOK_STR2(x)
 #define AOT3HOOK_VERSION 30      // AOT3Hook_Version(), the status file and the first log line
 #include "find_table.h"
 #include "foundsites.h"
@@ -756,7 +758,7 @@ BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID reserved) {
         DisableThreadLibraryCalls(hinst);
         InitGameDir();
         TrimLog();
-        LogLine("AOT3 Hook v29 loaded (plugin of AOT3 Mod Loader, full game build of 22 Dec 2026)");
+        LogLine("AOT3 Hook v" AOT3HOOK_STR(AOT3HOOK_VERSION) " loaded (plugin of AOT3 Mod Loader, full game build of 22 Dec 2026)");
         OpenInjectBlock();
         OpenKeyBlock();
         g_forceBackground = IniInt(L"input_background", 0) ? 1 : 0;
