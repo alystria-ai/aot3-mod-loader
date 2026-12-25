@@ -41,6 +41,10 @@ Event rules (all times are the defaults, the first three are settings):
   moment_ended      CGameStateCamping) for moment_hold_s (1.5 s). moment_ended comes when the screen has left it for the same time, with how
                     long it lasted. data.moment is "gift" (the game's gift menu, given or received is not told apart), "dining" or "camping".
                     Switch moment_events (default on). UNCONFIRMED against the game: the state ids are not known yet (live check G1).
+  slow_motion_started  the game world runs slower (a finisher, a part break, Focus Mode), sent at once with the factor (0.2 is a fifth of
+  slow_motion_ended    the speed). Ended after slow_gap_s (0.25 s) at normal speed, with its length and its lowest factor: hits close together
+                    and steps from one factor to another are one slow motion. A menu or the talk pause ends it. These two do not come from
+                    the snapshots but through speed(), and only while somebody wants them (aot3_events.py).
 
 Battle score (only on the gameplay screen), activity signals plus one point of context when there is any activity:
   crowd 2 (5 or more unnamed units within 40 m), titan_name 2 (a unit the game named as a titan), titan_near 2 (Game State's
@@ -64,7 +68,9 @@ from types import SimpleNamespace
 VERSION = "0.1.8"
 
 EVENT_TYPES = ("game_started", "game_stopped", "area_changed", "objective_changed", "unit_appeared", "unit_left",
-               "squad_formed", "calm_started", "calm_ended", "battle_started", "battle_ended", "moment_started", "moment_ended")
+               "squad_formed", "calm_started", "calm_ended", "battle_started", "battle_ended", "moment_started", "moment_ended",
+               "slow_motion_started", "slow_motion_ended")
+SLOW_TYPES = EVENT_TYPES[-2:]
 # The game's own moments (Game State screen.kind): a gift, a meal, a camp. UNCONFIRMED against the game, see memstate.MOMENT_CLASS_KINDS.
 MOMENT_KINDS = ("gift", "dining", "camping")
 
@@ -90,7 +96,7 @@ TUNING = {
     "gas_drop": 0.15, "bar_window_s": 8.0, "bar_signal_s": 10.0, "titan_talk_s": 15.0, "titan_near_m": 60.0,
     "battle_start_s": 3.0, "score_start": 3, "score_hold": 2, "score_high": 5,
     "squad_dissolve_s": 15.0, "squad_cooldown_s": 60.0, "near_exit_factor": 1.25,
-    "flood_cap": 30, "max_dt": 2.0, "moment_hold_s": 1.5,
+    "flood_cap": 30, "max_dt": 2.0, "moment_hold_s": 1.5, "slow_gap_s": 0.25,
     "load_settle_s": 20.0,   # after a load (no player in memory, or a new stage) units stream in: no crowd or churn sign for this long
 }
 # The hub stages of Game State's stage_id (1 Trost District, 30 Corps Headquarters, 31 Training Area, see memstate.HUB_STAGES): a town, where a crowd
@@ -295,6 +301,7 @@ class Policy:
         self._hot_peak = 0
         self._moment_hold = Hold()    # the moment kind the screen holds (gift, dining, camping) or None
         self.moment = None            # None or {"moment", "since"}
+        self.slow = None              # None or {"since", "factor", "lowest", "normal_t" (back at normal speed since), "sent"}
         self._latched, self._latch_quiet = False, 0.0   # a battle that died without any direct sign may not restart on a crowd
         self.battle_score, self.battle_signals = 0, []
         self._load_t = None           # the last time a load was seen (no player in memory, or a new stage after another one)
@@ -317,6 +324,8 @@ class Policy:
             "units": sorted(self.units.present),
             "moment": {"active": self.moment is not None, "moment": self.moment["moment"] if self.moment else None,
                        "since": self.moment["since"] if self.moment else None},
+            "slow_motion": {"active": self.slow is not None, "since": self.slow["since"] if self.slow else None,
+                            "factor": self.slow["factor"] if self.slow else None},
         }
 
     def _emit(self, out, typ, now, data):
@@ -385,10 +394,40 @@ class Policy:
             self._end_battle(now, out, "game_stopped")
         if self.calm_since is not None:
             self._end_calm(now, out, "game_stopped")
+        out += self.slow_over(now)
         self._emit(out, "game_stopped", now, {"reason": reason})
         self.running = False
         self._g_on = self._g_off = None
         self._reset_world()
+
+    # ------------------------------------------------------------------ slow motion
+    def speed(self, got):
+        """One answer of Game State GET /speed ({"time_scale", "slow", "lowest", "time"}), read apart from the snapshots because a slow motion can be
+        over in 0.1 s. Returns the events."""
+        out, s, t = [], self.slow, got["time"]
+        if not self.running:
+            return out
+        if got["slow"]:
+            if s is None:
+                f = got["time_scale"]
+                s = self.slow = {"since": t, "factor": f, "lowest": f, "normal_t": None, "sent": False}
+                s["sent"] = self._emit(out, "slow_motion_started", t, {"factor": f, "area": self.area})
+            s["normal_t"] = None
+        elif s and s["normal_t"] is None:
+            s["normal_t"] = t
+        if s and got["lowest"] is not None:
+            s["lowest"] = min(s["lowest"], got["lowest"])
+        if s and s["normal_t"] is not None and t - s["normal_t"] >= self.tn.slow_gap_s:
+            out += self.slow_over(t)
+        return out
+
+    def slow_over(self, now):
+        """The end of the slow motion that runs, if one does. Not held back by the flood cap: whoever got the start gets the end."""
+        s, self.slow = self.slow, None
+        if not s or not s["sent"]:
+            return []
+        end = now if s["normal_t"] is None else s["normal_t"]
+        return [{"type": "slow_motion_ended", "t": round(now, 3), "data": {"length_s": round(max(0.0, end - s["since"]), 2), "lowest": s["lowest"], "area": self.area}}]
 
     # ------------------------------------------------------------------ one snapshot
     def _step(self, snap, now, out):

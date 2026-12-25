@@ -69,6 +69,8 @@ How one is made:
 
 ## How to use it
 
+- Reading it: AOT3 Game State has it as `time_scale` in `/state`, and AOT3 Events sends `slow_motion_started` and `slow_motion_ended`.
+
 - To see which effect Focus Mode uses: log the four places above with type, factor, full length and time left while it runs. That only reads memory.
 - Then hook `AddEffect` and change the factor in the request (`+0`) for that type, with a check of the factor and length so that attacks stay as they are. The effect keeps its factor until it ends.
 - `scale` itself is written new every frame, so a value written there does not hold.

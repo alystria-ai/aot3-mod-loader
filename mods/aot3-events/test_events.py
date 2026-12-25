@@ -583,7 +583,7 @@ class HttpTests(ServiceCase):
         self.assertEqual((n["area"], n["objective"], n["screen"], n["game"]),
                          ("Trost District: Atop the Wall", "Go after Zeke", "gameplay", True))
         self.assertEqual(sorted(n), ["area", "battle", "calm", "game", "gamestate", "last_event_id", "moment", "objective",
-                                     "screen", "squad", "time", "units"])
+                                     "screen", "slow_motion", "squad", "time", "units"])
         self.assertEqual(n["units"], ["Mikasa"])
         self.assertEqual(n["battle"]["active"], False)
         self.assertEqual(n["last_event_id"], self.svc.bus.last_id)
