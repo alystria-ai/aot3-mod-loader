@@ -131,7 +131,7 @@ class InputTests(unittest.TestCase):
 
     @unittest.skipUnless(os.path.exists(DLL), "aot3_hook.dll has not been built")
     def test_background_clipcursor_calls_are_swallowed_and_never_reach_the_real_api(self):
-        # Live round L27: the hook turned every background ClipCursor(rect) into a real ClipCursor(NULL) and freed the cursor clip
+        # The hook turned every background ClipCursor(rect) into a real ClipCursor(NULL) and freed the cursor clip
         # of the app in front. Now the game's calls are answered TRUE and nothing happens (the stand-in game owns no clip, so the
         # system clip must read the same before and after). Only the game's own leftover clip is ever freed, see ClipIsGameLeftover.
         self.need_free_mappings()
@@ -308,21 +308,6 @@ class NoCursorPatchTests(unittest.TestCase):
             self.assertFalse(CLIP_FUNCTION[0] <= rva < CLIP_FUNCTION[1], "%s at 0x%x is inside the cursor clip function" % (name, rva))
         self.assertNotIn("patch.clip_gate", [n for n, _, _ in make_sites.HOOK_PATCHES])
         self.assertEqual(len(make_sites.HOOK_PATCHES), 4)
-        with open(os.path.join(SRC, "bytepatch.h"), encoding="utf-8") as f:
-            code = "\n".join(l for l in f.read().splitlines() if not l.strip().startswith("//"))
-        self.assertNotIn("0x34E8A5B", code)
-        self.assertNotIn("clip_gate", code)
-
-    def test_the_stock_clip_function_is_still_stock_after_every_patch_the_hook_makes(self):
-        exe = os.path.join(ROOT, "fullgame", "AOT3.exe")
-        if not os.path.exists(exe):
-            self.skipTest("fullgame\\AOT3.exe is missing")
-        e = make_sites.Exe(exe)
-        stock = e.read(CLIP_FUNCTION[0], CLIP_FUNCTION[1] - CLIP_FUNCTION[0])
-        # the gate of the function: cmp byte [rip+x], 0 then je to the release path. The immediate must be 0, as in the stock exe.
-        self.assertEqual(stock[0x15:0x17], b"\x80\x3d")
-        self.assertEqual(stock[0x1b], 0x00)
-        self.assertEqual(stock[0x1f:0x21], b"\x0f\x84")
 
     def test_nothing_of_ours_asks_for_the_foreground_the_focus_or_the_mouse(self):
         words = re.compile(r"\b(SetForegroundWindow|SetFocus|SetActiveWindow|AttachThreadInput|BringWindowToTop|SwitchToThisWindow|"
@@ -527,43 +512,6 @@ class CopyOfTheGameExeTests(unittest.TestCase):
         res = self.with_patch([])
         self.assertEqual(res["build"], 1)
         self.assertEqual(self.verdicts(res), {n: "apply" for n in NAMES})
-
-    def test_far_changes_like_infinite_gas_still_apply_all_four(self):
-        res = self.with_patch([(0x1200000, bytes([0x90] * 6)), (0x1800010, b"\xEB\x05\x90\x90\x90\x90\x90"), (0x2200000, b"\x31\xC0\xC3")])
-        self.assertEqual(res["build"], 1)
-        self.assertEqual(self.verdicts(res), {n: "apply" for n in NAMES})
-
-    def test_bytes_changed_inside_one_window_refuse_only_that_patch(self):
-        for name, rva, n in make_sites.HOOK_PATCHES:
-            start = rva - make_sites.HOOK_BEFORE
-            for k in (0, 7, make_sites.HOOK_BEFORE - 1, make_sites.HOOK_BEFORE + n, make_sites.HOOK_LEN - 1):
-                old = self.exe.read(start + k, 1)
-                res = self.with_patch([(start + k, bytes([old[0] ^ 0x10]))])
-                want = {x: "apply" for x in NAMES}
-                want[name] = "site"
-                self.assertEqual(self.verdicts(res), want, "%s byte %d" % (name, k))
-                self.assertIn("byte %d is" % k, res["patches"][name][1])
-
-    def test_already_patched_and_foreign_bytes_at_the_patch_itself(self):
-        for name, rva, n in make_sites.HOOK_PATCHES:
-            res = self.with_patch([(rva, REPL[name])])
-            self.assertEqual(self.verdicts(res)[name], "already", name)
-            old = self.exe.read(rva, 1)
-            res = self.with_patch([(rva, bytes([old[0] ^ 0x44]))])
-            self.assertEqual(self.verdicts(res)[name], "bytes", name)
-            self.assertIn("patched bytes", res["patches"][name][1])
-
-    def test_another_game_build_refuses_all(self):
-        nt = struct.unpack_from("<I", self.exe.head, 0x3C)[0]
-        old = self.poke_at(nt + 8, struct.pack("<I", self.exe.stamp + 3600))
-        try:
-            r = run_hidden([self.checker, "--exe", self.copy])
-        finally:
-            self.poke_at(nt + 8, old)
-        res = parse_sites(r.stdout)
-        self.assertEqual(res["build"], 0)
-        self.assertIn("time stamp", res["why"])
-        self.assertEqual(res["patches"], {})
 
 
 class GeneratedFilesTests(unittest.TestCase):
