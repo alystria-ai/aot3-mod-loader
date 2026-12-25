@@ -152,23 +152,27 @@ class RuntimeTests(Base):
         self.assertEqual(comp.read_runtime(bundle=bundle)["python"], sys.executable)
 
     def priority_of(self, part):
-        """The priority class (Windows GetPriorityClass) a part started by spawn runs at."""
+        """The priority classes (Windows GetPriorityClass) of a part started by spawn: at its start, of a program it starts then, and after it opened
+        its port (the five seconds after that are taken out)."""
         script = os.path.join(self.work, "prio_dump.py")
         with open(script, "w") as f:
-            f.write("import ctypes\nk = ctypes.WinDLL('kernel32')\nk.GetCurrentProcess.restype = ctypes.c_void_p\n"
-                    "k.GetPriorityClass.argtypes = [ctypes.c_void_p]\n"
-                    "open('prio.txt', 'w').write(str(k.GetPriorityClass(k.GetCurrentProcess())))\n")
+            f.write("import ctypes, socket, subprocess, sys, threading\nk = ctypes.WinDLL('kernel32')\nk.GetPriorityClass.argtypes = [ctypes.c_void_p]\n"
+                    "child = subprocess.Popen([sys.executable, '-c', 'input()'], stdin=subprocess.PIPE, creationflags=0x08000000)\n"
+                    "seen = [k.GetPriorityClass(-1), k.GetPriorityClass(int(child._handle))]\nchild.communicate(b'\\n')\n"
+                    "timer, made = threading.Timer, []\nthreading.Timer = lambda s, *a: made.append(timer(0, *a)) or made[0]\n"
+                    "s = socket.socket()\ns.bind(('127.0.0.1', 0))\ns.listen()\nfor t in made:\n    t.join()\n"
+                    "open('prio.txt', 'w').write(repr(seen + [k.GetPriorityClass(-1)]))\n")
         proc = comp.spawn("priopart", dict(part, cmd=[sys.executable, "prio_dump.py"], cwd=self.work))
         self.assertEqual(proc.wait(timeout=30), 0)
-        return int(open(os.path.join(self.work, "prio.txt")).read())
+        return json.loads(open(os.path.join(self.work, "prio.txt")).read())
 
-    def test_a_part_starts_at_below_normal_priority_so_the_game_wins_when_the_cpu_is_short(self):
-        self.assertEqual(self.priority_of({}), 0x4000)          # BELOW_NORMAL_PRIORITY_CLASS
+    def test_a_part_starts_at_normal_priority_and_goes_below_once_it_is_up_so_the_game_wins_when_the_cpu_is_short(self):
+        self.assertEqual(self.priority_of({}), [0x20, 0x4000, 0x4000])          # NORMAL_PRIORITY_CLASS, then BELOW_NORMAL_PRIORITY_CLASS
         self.assertEqual(comp.part_priority_flags({}), comp.BELOW_NORMAL_PRIORITY_CLASS)
 
     @needs_ai
     def test_the_voice_server_keeps_the_normal_priority_it_plays_audio_itself(self):
-        self.assertEqual(self.priority_of({"priority": "normal"}), 0x20)      # NORMAL_PRIORITY_CLASS
+        self.assertEqual(self.priority_of({"priority": "normal"}), [0x20] * 3)      # NORMAL_PRIORITY_CLASS
         self.assertEqual(comp.parts()["tts"].get("priority"), "normal")
         self.assertTrue(all(p.get("priority") != "normal" for name, p in comp.parts().items() if name not in ("tts", "gamestate")))
 

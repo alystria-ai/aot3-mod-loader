@@ -96,7 +96,7 @@ TTS_PY = os.path.join(ROOT, "venv-tts", "Scripts", "python.exe")
 NO_WINDOW = 0x08000000
 BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
 NORMAL_PRIORITY_CLASS = 0x00000020
-# Every part runs at below normal priority, so when the CPU is short the game's own threads win and the mods wait (a player with Game State,
+# Every part runs at below normal priority once it is up (see hurry_until_ready), so when the CPU is short the game's own threads win and the mods wait (a player with Game State,
 # Hotkeys and Events saw a performance hit, 13 Dec 2026: the parts ran at the same priority as the game). A part whose table entry says
 # "priority": "normal" keeps the normal one. That is the voice server only: it plays the audio itself and a starved audio thread crackles.
 CLEAR_ENV = ("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP")
@@ -328,6 +328,17 @@ def healthy(port):
         return False
 
 
+def healthy_ports(ports):
+    """The ports of `ports` that answer, all asked at the same time: a closed port takes 0.4 s, one after the other that held the last part back 5 s."""
+    up = []
+    asks = [threading.Thread(target=lambda port=port: healthy(port) and up.append(port), daemon=True) for port in ports]
+    for t in asks:
+        t.start()
+    for t in asks:
+        t.join()
+    return up
+
+
 def stop_file():
     """The file `stop` writes to ask a running supervisor to quit its parts politely and exit (looked up at call time)."""
     return os.path.join(LOGS, STOP_FILE_NAME)
@@ -377,10 +388,13 @@ def spawn(name, p, clean=False):
     except OSError:                  # a full disk: the part runs without a log
         out = open(os.devnull, "ab")
     env = child_env(p.get("env"), clean)      # extra variables for this child only, and PART_ENV_DEFAULTS
+    cmd, flags = part_command(p["cmd"]), part_priority_flags(p)
+    if flags == BELOW_NORMAL_PRIORITY_CLASS and cmd != p["cmd"]:      # run_part lowers the class itself, see hurry_until_ready
+        env[LOWER_ENV], flags = "1", NORMAL_PRIORITY_CLASS
     try:
         # stdin is the pipe the supervisor asks the part to quit through (run_part reads it)
-        return subprocess.Popen(part_command(p["cmd"]), cwd=p["cwd"], env=env, stdin=subprocess.PIPE, stdout=out,
-                                stderr=subprocess.STDOUT, creationflags=NO_WINDOW | part_priority_flags(p))
+        return subprocess.Popen(cmd, cwd=p["cwd"], env=env, stdin=subprocess.PIPE, stdout=out,
+                                stderr=subprocess.STDOUT, creationflags=NO_WINDOW | flags)
     finally:
         out.close()           # the child has its own copy of the handle
 
@@ -411,6 +425,39 @@ def run_script(script):
     main.__loader__ = SourceFileLoader("__main__", script)
     sys.modules["__main__"] = main
     exec(main.__loader__.get_code("__main__"), main.__dict__)
+
+
+LOWER_ENV = "AOT3_PART_BELOW_NORMAL"
+START_HURRY_S = 60.0     # a part that opens no port goes below normal after this long
+READY_S = 5.0            # and one that opened its port after this long: windows, word tables and the first answers come after the port
+
+
+def hurry_until_ready():
+    """The part runs at normal priority until shortly after it opened its port, then below normal. With everything below normal from the first
+    moment, a part with 0.2 s of work to do needed over a minute to start on a PC whose cores the game kept busy. The whole process, not only
+    its main thread: Python waits for every new thread to run. A program the part starts meanwhile is below normal from its first moment."""
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32")
+    k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    listen, start = socket.socket.listen, subprocess.Popen.__init__
+
+    def settle(after):
+        t = threading.Timer(after, k.SetPriorityClass, (k.GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS))
+        t.daemon = True
+        t.start()
+
+    def first_listen(self, *args):
+        socket.socket.listen = listen
+        listen(self, *args)
+        settle(READY_S)
+
+    def start_below(self, *args, creationflags=0, **kw):
+        any_class = 0x40 | 0x80 | 0x100 | BELOW_NORMAL_PRIORITY_CLASS | NORMAL_PRIORITY_CLASS | 0x8000
+        start(self, *args, creationflags=creationflags if creationflags & any_class else creationflags | BELOW_NORMAL_PRIORITY_CLASS, **kw)
+    socket.socket.listen, subprocess.Popen.__init__ = first_listen, start_below
+    settle(START_HURRY_S)
 
 
 def run_part(argv):
@@ -499,6 +546,8 @@ def run_part(argv):
             return exc.code
         print(exc.code, file=sys.stderr)
         return 1
+    if os.environ.pop(LOWER_ENV, None):
+        hurry_until_ready()
     try:
         try:
             run_script(script)
@@ -988,6 +1037,8 @@ def _supervise(options, game, ps, runtime, notice, notifier, stop, off=()):
             telemetry_call(tel, "tick")
             if time.time() >= next_parts:
                 next_parts = time.time() + PART_POLL
+                due = {n: p["port"] for n, p in ps.items() if not procs.get(n) and time.time() >= next_try[n]}
+                elsewhere = healthy_ports(due.values())
                 for name, p in ps.items():
                     proc = procs.get(name)
                     if proc and proc.poll() is None:
@@ -1008,9 +1059,9 @@ def _supervise(options, game, ps, runtime, notice, notifier, stop, off=()):
                                 problems[name] = {"reason": "it stopped 5 times in 10 minutes", "port": p["port"]}
                             continue
                         next_try[name] = time.time() + BACKOFF[min(len(deaths[name]) - 1, len(BACKOFF) - 1)]
-                    if time.time() < next_try[name]:
+                    if name not in due:
                         continue
-                    if healthy(p["port"]):
+                    if p["port"] in elsewhere:
                         continue  # already running from somewhere else, use it
                     if not os.path.exists(p["cmd"][0]) or not os.path.exists(os.path.join(p["cwd"], p["cmd"][1])):
                         if not p.get("optional"):
