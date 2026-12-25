@@ -1920,6 +1920,8 @@ class ModsPage(Page):
             on = (r.get("mode") == "off") if r.get("outside") else (not r["enabled"])
             if on and r.get("outside") and r["mode_source"] == "outside_mods.ini":
                 mods.set_outside_mode(self.app.paths, r["rel"], "")        # the choice in the ini was off, back to the default
+            elif on and r["mode_source"] == "manifest":        # its author ships it off: only a choice of the player beats that
+                mods.set_outside_mode(self.app.paths, r["rel"], mods.resolve_mode(r["rel"], False, "", "")[0])
             if not (on and r.get("outside") and r["enabled"]):
                 mods.set_plugin_enabled(self.app.paths, r["rel"], on)
             self.app.toast((tr("%s is on from the next game start") if on else tr("%s is off from the next game start")) % view.mod_title(r))

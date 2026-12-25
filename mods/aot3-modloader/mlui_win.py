@@ -4,7 +4,7 @@ read the fallback key, find the game window, a dark title bar, and a picture of 
 The window never takes the focus, not by itself and not on its key either: it is shown with SW_SHOWNOACTIVATE and raised with
 SetWindowPos and SWP_NOACTIVATE. The player clicks it to use it (a click activates a window the normal way), and hiding it lets
 Windows pass the focus on to the window below, the game. There is no SetForegroundWindow and no AttachThreadInput anywhere in
-this code (a test reads the source and refuses both), they are what took the owner's keyboard in earlier rounds.
+this code (a test reads the source and refuses both), they are what took the player's keyboard in earlier rounds.
 """
 import ctypes
 import os

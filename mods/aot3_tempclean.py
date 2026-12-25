@@ -1,4 +1,4 @@
-"""Temp folders clean up after themselves (AI Mod Kit release playbook rule 14, owner 16 Dec 2026).
+"""Temp folders clean up after themselves.
 
 Two helpers, both only for folders of the temp directory:
 
@@ -27,7 +27,7 @@ BUILD_PREFIXES = ("aot3 install test ", "aot3 install proof ", "aot3 live proof 
 TEST_PREFIXES = ("aot3 ", "aot3-", "aot3_")
 
 
-# On the owner's PC the tests keep their temp folders here, because Windows Defender skips this folder (owner, 23 Dec 2026: scanning small
+# On the developer's PC the tests keep their temp folders here, because Windows Defender skips this folder (scanning small
 # test files took 7 of 32 cores). Only test data goes there, nothing downloaded.
 DEV_TEMP = "E:\\Temp\\dev-tests"
 

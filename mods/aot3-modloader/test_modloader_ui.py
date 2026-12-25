@@ -1308,7 +1308,7 @@ STOPS = 8         # every fourth one is left alone, every second one takes the k
 class RealWindow(Tmp):
     """The real modloader_ui.py as a part, started through the supervisor's wrapper like the supervisor starts it, with the demo
     services (no port of the mod set is touched) and the window placed on DISPLAY9, the invisible screen. Skipped when DISPLAY9 is
-    not there or switched off, because the window must never show on one of the owner's screens."""
+    not there or switched off, because the window must never show on a screen in use."""
 
     def setUp(self):
         super().setUp()

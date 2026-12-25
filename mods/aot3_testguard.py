@@ -1,4 +1,4 @@
-"""Keeps the mod tests off the live data folder (%LOCALAPPDATA%\\AOT3Mods, or the folder AOT3_DATA names when the owner moved it).
+"""Keeps the mod tests off the live data folder (%LOCALAPPDATA%\\AOT3Mods, or the folder AOT3_DATA names when it was moved).
 
 Live round L7 (8 Dec 2026) found tests writing last_talk.json and others into the real data folder while the game ran. Every
 test file starts with
@@ -20,7 +20,7 @@ which does three things, in this order, the moment it is imported:
 
  4. Keeps off the live services. A connection from this process to a port of the mod set on this machine (8795 to 8805, the brain,
     talk service, Game State, Events, overlay, voice and the rest, and 8766 of the voice server) is refused at once with
-    ConnectionRefusedError, so a test that forgot to stub a call never waits for a connect timeout or talks to the owner's running
+    ConnectionRefusedError, so a test that forgot to stub a call never waits for a connect timeout or talks to the running
     stack. The refusal is listed in BLOCKED and in a line at exit, it does not fail the test (code that fails open is tested that
     way on purpose). Tests that need a server start their own on a random free port.
 

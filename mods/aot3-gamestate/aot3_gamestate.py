@@ -1658,7 +1658,7 @@ _mission_seen = {"ids": set(), "pending": None}
 def mission_log_tick(snap, now=None, path=None):
     """Writes one line to state\\mission_ids.log for each mission id not seen before in this run, a few seconds after
     it appears: the id, the stage it maps to (or null), the play time, the quest title, the task (both from the mission text of the
-    game's data) and the area. This is how mission_stages.json gets filled while the owner plays."""
+    game's data) and the area. This is how mission_stages.json gets filled during play."""
     now = time.time() if now is None else now
     mid = snap.get("mission_id")
     pend = _mission_seen["pending"]

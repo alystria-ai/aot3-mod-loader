@@ -3,13 +3,13 @@
 // a small API. The notes that follow are the v18 history.
 // Goal: the demo keeps running and accepts posted key messages while it is NOT
 // the foreground window (on the invisible screen), and it never holds the
-// owner's mouse.
+// player's mouse.
 //
 // Kept from v9 (the only version that stopped the pause): byte patches (five then, four now),
 // each applied only when the original bytes match this demo build.
 // New in v18: the exe imports SetCursorPos and ClipCursor from user32. v9 kept
 // the game's internal active flag on, so the game kept re-centring and
-// clipping the cursor while in the background, which held the owner's mouse.
+// clipping the cursor while in the background, which held the player's mouse.
 // v18 hooks both imports: while no window of this process is in front they do
 // nothing. ClipCursor calls are swallowed, except that the game's own leftover clip (the exact rect it set in front) is freed once
 // (since the 13 Dec 2026 fix, it used to turn every call into ClipCursor(NULL) and so freed other apps' clips).

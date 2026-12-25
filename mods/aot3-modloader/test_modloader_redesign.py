@@ -299,6 +299,12 @@ class DesignedWindow(base.Tmp):
         self.assertTrue(any("Switched off" in t for t in base.texts_of(page.sf.inner)))
         page.flip_plugin(page.rows[iid][1])
         self.assertNotIn("-dinput8.dll", base.read_text(self.paths.load_order))
+        # its author ships it switched off: the player's switch wins
+        with open(os.path.join(self.paths.game, ui.mods.manifest_rel(OUTSIDE)), "w", encoding="utf-8") as f:
+            f.write("[AOT3Mod]\nLoad = off\n")
+        page.refresh()
+        page.flip_plugin(page.rows[iid][1])
+        self.assertIn(OUTSIDE + " = late", base.read_text(self.paths.outside_ini))
         self.assertFalse(app.visible)
 
     def test_without_a_game_folder_the_mods_tab_says_so(self):

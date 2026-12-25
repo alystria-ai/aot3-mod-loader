@@ -801,7 +801,7 @@ class ShippedTests(unittest.TestCase):
         for n in os.listdir(HERE):
             if n.endswith((".py", ".md", ".json", ".html")):
                 text = rd(os.path.join(HERE, n))
-                self.assertNotRegex(text, "(?i)" + "|".join(["users.aks" + "hi", "code " + "palace", "aks" + "hit"]), n)
+                self.assertNotRegex(text, r"(?i)[a-z]:[\\/]+users[\\/]+\w", n)
 
 
 # ---------------------------------------------------------------- the real page in a headless browser

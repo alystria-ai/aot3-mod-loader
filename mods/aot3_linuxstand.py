@@ -159,9 +159,9 @@ def _processes():
 
 def _absent():
     """Two files never leave the developer's PC, their own tests neither, and here the modules that import them get an empty one:
-    omni_amd.py names the variable that picks a graphics card (the card on the office machine is a colleague's). None as its status means that OmniVoice
+    omni_amd.py names the variable that picks a graphics card. None as its status means that OmniVoice
     for AMD is off.
-    targetpick.py quotes a player. Game State only makes a Keeper at import, a test that picks a target is marked @here."""
+    targetpick.py is not in the test copy. Game State only makes a Keeper at import, a test that picks a target is marked @here."""
     def picks(*a, **kw):
         raise AssertionError("targetpick.py stays on the developer's PC, mark this test @here")
     names = {"omni_amd": {"status_object": lambda *a: None, "manager": lambda *a: None},

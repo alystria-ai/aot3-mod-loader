@@ -494,7 +494,7 @@ class MissionStageTests(unittest.TestCase):
         order = [want.index(r["stage"]) for r in self.table()["ranges"] if r["to"] < 2500]
         self.assertEqual(order, sorted(order))
 
-    # 15 Dec 2026: the owner's saves of live round L32 (mission 1028 in Chapter 2, mission 2500 in Chapter 3), the fixture holds the game table rows
+    # 15 Dec 2026: the saves of live round L32 (mission 1028 in Chapter 2, mission 2500 in Chapter 3), the fixture holds the game table rows
     STEPS_FIX = os.path.join(HERE, "fixtures", "mission_steps_l32.json")
 
     def steps(self):
