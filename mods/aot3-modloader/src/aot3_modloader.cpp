@@ -45,10 +45,25 @@ static bool g_viaXaudio = false;              // this file was loaded as XAudio2
 static bool g_diHooked = false;               // the game's DirectInput import points at Fwd_DirectInput8Create (second entry only)
 
 // ---------------------------------------------------------------- log
-static void Log(const char* fmt, ...) {
+// Whole lines, each with its time in front (LogTime).
+static void LogLines(const char* lines) {
     if (!g_gameDir[0]) return;
     wchar_t path[MAX_PATH + 32];
     swprintf_s(path, L"%ls%ls", g_gameDir, L"aot3_modloader.log");
+    FILE* f = _wfopen(path, L"a");
+    if (!f) return;
+    setvbuf(f, NULL, _IOFBF, strlen(lines) * 2 + 512);          // one write, so lines of two threads do not mix
+    fputs(lines, f);
+    fclose(f);
+}
+
+static std::string LogTime(const SYSTEMTIME& st) {
+    char b[24];
+    sprintf_s(b, "%02d:%02d:%02d.%03d ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
+    return b;
+}
+
+static void Log(const char* fmt, ...) {
     char text[1024];
     va_list ap;
     va_start(ap, fmt);
@@ -56,10 +71,7 @@ static void Log(const char* fmt, ...) {
     va_end(ap);
     SYSTEMTIME st;
     GetLocalTime(&st);
-    FILE* f = _wfopen(path, L"a");
-    if (!f) return;
-    fprintf(f, "%02d:%02d:%02d.%03d %s\n", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, text);
-    fclose(f);
+    LogLines((LogTime(st) + text + "\n").c_str());
 }
 
 static std::string Utf8(const std::wstring& w) {
@@ -272,8 +284,10 @@ static void SafeRelease(void* obj, Caught* c, bool* crashed) {
     __except (CaptureException(GetExceptionInformation(), c)) { *crashed = true; }
 }
 
+namespace fmw { static void FlushServed(bool leaving); }       // filemods_win.h
 static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* ep) {
     if (InterlockedExchange(&g_dumped, 1) == 0) WriteCrashDump(ep, NULL);
+    fmw::FlushServed(false);                                             // the last files the game opened
     return g_prevFilter ? g_prevFilter(ep) : EXCEPTION_CONTINUE_SEARCH;   // the game's own crash handling goes on as before
 }
 
@@ -857,6 +871,7 @@ static std::wstring OwnBaseName(HINSTANCE hinst) {
 }
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {
+    if (reason == DLL_PROCESS_DETACH) fmw::FlushServed(true);
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
     g_self = hinst;
     DisableThreadLibraryCalls(hinst);
