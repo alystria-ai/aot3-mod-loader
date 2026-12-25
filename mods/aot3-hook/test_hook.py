@@ -421,7 +421,7 @@ for line in sys.stdin:
         try:
             first = p.stdout.readline().split()
             self.assertEqual(first[0], "ready", first)
-            self.assertEqual(int(first[1]), 29)
+            self.assertEqual(int(first[1]), 30)
             kb = ov.KeyBlock()                          # opens the mapping the DLL created
             self.assertTrue(kb.available)
 
@@ -597,7 +597,7 @@ print(dll.AOT3Hook_Version(), flush=True)
 """)
         r = run_hidden([host, os.path.join(tmp, "child.py"), os.path.join(tmp, "hookcopy.dll")], cwd=tmp)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
-        self.assertEqual(int(r.stdout.split()[0]), 29)
+        self.assertEqual(int(r.stdout.split()[0]), 30)
         text = read_log(tmp, "aot_bg_mod.log")
         self.assertIn("build check: AOT3.exe is another game build (PE time stamp", text)
         self.assertIn("all four background patches off", text)

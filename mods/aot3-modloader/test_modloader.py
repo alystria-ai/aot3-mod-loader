@@ -793,7 +793,7 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(r["hr"], 0)
         self.assertTrue(r["loaded:plugins\\aot3_hook.dll"])
         self.assertTrue(r["loaded:plugins\\aot3_ai.dll"])
-        self.assertEqual(r["hook_version"], 29)
+        self.assertEqual(r["hook_version"], 30)
         by = {p["file"]: p for p in status["plugins"]}
         self.assertEqual(by["plugins\\aot3_hook.dll"]["kind"], "early")
         self.assertEqual(by["plugins\\aot3_ai.dll"]["state"], "loaded")
