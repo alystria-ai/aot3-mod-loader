@@ -91,7 +91,7 @@ SETTINGS = {
 # Fixed numbers behind the rules. Tests may override them with Policy(tuning={...}).
 TUNING = {
     "game_start_s": 2.0, "game_stop_s": 4.0, "gs_down_stop_s": 120.0,
-    "screen_hold_s": 2.0, "stage_confirm_s": 1.0, "obj_confirm_s": 1.5, "similar": 0.8,
+    "screen_hold_s": 2.0, "stage_confirm_s": 1.0, "no_stage_s": 3.0, "obj_confirm_s": 1.5, "similar": 0.8,
     "battle_range_m": 40.0, "crowd_units": 5, "churn_window_s": 10.0, "churn_limit": 3,
     "gas_drop": 0.15, "bar_window_s": 8.0, "bar_signal_s": 10.0, "titan_talk_s": 15.0, "titan_near_m": 60.0,
     "battle_start_s": 3.0, "score_start": 3, "score_hold": 2, "score_high": 5,
@@ -288,7 +288,7 @@ class Policy:
         self.stype = None
         self._screen = Hold()
         self.area_t, self.obj_t = IdTracker(), IdTracker()
-        self.area = self.objective = self.stage_id = self.mission_id = None
+        self.area = self.objective = self.stage_id = self.mission_id = self._no_stage_t = None
         self._stage_names, self._mission_texts = {}, {}
         self.units, self.near = Presence(), Presence()
         self.squad, self._squad_lost, self._squad_t = None, None, None
@@ -498,9 +498,11 @@ class Policy:
                 bad.append("area")
             ch, prev = self.obj_t.feed(snap.get("mission_id"), now, tn.obj_confirm_s)
             if snap.get("stage_id") is not None:
-                self.area = self._stage_names.get(self.area_t.value)
-            elif ch and prev is not None:
-                self.area = None          # another mission on a stage the game gives no number (a battle): the last place is not true any more
+                self._no_stage_t, self.area = None, self._stage_names.get(self.area_t.value)
+            elif self._no_stage_t is None:
+                self._no_stage_t = now
+            elif now - self._no_stage_t >= tn.no_stage_s:
+                self.area = None          # a stage the game gives no number (a battle): the last place is not true any more
             if ch:
                 text = objective_text(snap, scr)
                 prev_text = self._mission_texts.get(prev)
