@@ -12,6 +12,7 @@ import mmap
 import os
 import struct
 
+from mlui_mods import ini_section, read_text
 from modloader_strings import tr
 
 MAGIC = 0x9186A482
@@ -113,14 +114,6 @@ def resolve_order(folders, lines):
     return out
 
 
-def read_text(path):
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            return f.read()
-    except (OSError, UnicodeDecodeError, TypeError):
-        return ""
-
-
 def write_order(path, mods):
     """mods: [(name, on)] in load order. Comment lines at the top of the old file stay."""
     old = read_text(path).splitlines()
@@ -207,21 +200,9 @@ def diff_entries(stock_path, mod_path):
 
 def entry_lines(ini_text):
     """[(hash, file)] of filemod.ini [ArcEntries]: 0x<16 hex> or a path such as ./asset/bulk/x.bin, then the file."""
-    out, cur = [], ""
-    for ln in (ini_text or "").splitlines():
-        for ch in (";", "#"):
-            if ch in ln:
-                ln = ln.split(ch, 1)[0]
-        ln = ln.strip().lstrip("﻿").strip()
-        if not ln:
-            continue
-        if ln.startswith("["):
-            cur = ln[1:ln.index("]")].strip().lower() if "]" in ln else ""
-            continue
-        if cur != "arcentries" or "=" not in ln:
-            continue
-        k, v = (x.strip() for x in ln.split("=", 1))
-        if not k or not v:
+    out = []
+    for k, v in ini_section(ini_text, "ArcEntries"):
+        if not v:
             continue
         if k[:2].lower() == "0x":
             try:

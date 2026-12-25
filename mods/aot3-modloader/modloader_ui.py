@@ -596,24 +596,6 @@ class Pill(tk.Label):
         self.paint(False)
 
 
-class _Part:
-    """What Chip.dot and Chip.text stand for now that the chip is one drawing: a place to read the text and colour back, and to bind a
-    click on (a click on the chip is a click on both)."""
-
-    def __init__(self, chip, key):
-        self.chip, self.key = chip, key
-
-    def cget(self, name):
-        return self.chip.part_value(self.key, name)
-
-    def configure(self, **kw):
-        if "text" in kw:
-            self.chip.set(kw["text"], self.chip.tone)
-
-    def bind(self, sequence=None, func=None, add="+"):
-        return self.chip.bind(sequence, func, add)
-
-
 class Chip(tk.Canvas):
     """A status pill: a dot and a word on a smooth rounded tint of the tone (ok, warn, bad, accent, muted). One canvas drawing (the
     pill, the dot, the word), so it is a true pill. big makes the larger size, minw gives a minimum width (the pills of a column of
@@ -627,7 +609,6 @@ class Chip(tk.Canvas):
         super().__init__(parent, bd=0, highlightthickness=0, bg=outer)
         self.th, self.big, self.minw = th, big, minw
         self.font = tkfont.Font(font=th.f["bold" if big else "smallb"])
-        self.dot, self.text = _Part(self, "dot"), _Part(self, "text")
         self.fill = self.ink = ""
         self.set(text, tone)
 
@@ -648,15 +629,6 @@ class Chip(tk.Canvas):
         x = max(pad, (w - (d + gap + tw)) // 2)       # a pill wider than its word centres the dot and the word
         self.create_image(x, cy - d // 2, image=th.art.dot(d, self.ink, self.fill), anchor="nw")
         self.create_text(x + d + gap, cy, text=text, fill=self.ink, font=self.font, anchor="w")
-
-    def part_value(self, key, name):
-        if name == "text":
-            return self.shown if key == "text" else "●"
-        if name in ("bg", "background"):
-            return self.fill
-        if name in ("fg", "foreground"):
-            return self.ink
-        return super().cget(name)
 
     def cget(self, name):
         if name == "text":
@@ -1201,7 +1173,7 @@ class Page:
 
     def on_window_shown(self):
         """The window came up with this tab in it. A hidden window keeps the Mods and Overview tabs drawn, and drawing them again took
-        seconds on a busy PC while the window stood there empty (L76), so those two draw only what changed."""
+        seconds on a busy PC while the window stood there empty, so those two draw only what changed."""
         self.on_show()
 
     def render_if_changed(self):
@@ -1683,7 +1655,7 @@ class ModsPage(Page):
 
     def draw(self):
         """Bring the list to the plan. With the same sections and cards as before only the cards that say something else are made again,
-        in their place: drawing the whole list took over 8 s on a busy PC, and the window stood there empty (L77)."""
+        in their place: drawing the whole list took over 8 s on a busy PC, and the window stood there empty."""
         shape = [(sec["title"], sec["title"] in self.collapsed, [it["id"] for it in sec["items"]]) for sec in self.plan]
         if self.shape != shape:
             pos = self.sf.position()
@@ -2420,7 +2392,7 @@ class SettingsPage(Page):
         Btn(bin_, th, "Open the file", lambda: self.app.open_path(self.app.paths.settings_ini or ""), small=True).pack(side="right", padx=th.u(8))
         Btn(bin_, th, "Defaults", self.defaults, small=True).pack(side="right")
         Btn(bin_, th, "Undo changes", self.revert, small=True).pack(side="right", padx=th.u(8))
-        # after the buttons and wrapping: a long path pushed two of them out of a small window (L76)
+        # after the buttons and wrapping: a long path pushed two of them out of a small window
         self.bar_text = fit(label(bin_, th, "", "small", "muted", anchor="w", justify="left"), 300)
         self.bar_text.pack(side="left", fill="x", expand=True)
         self.update_bar()
@@ -2657,7 +2629,7 @@ class App:
             self.watches.load()
         self.state, self.state_err = None, None
         self.mtimes = {}
-        with win.no_activation() as guard:           # Tk's real window is made hidden, it must not become the foreground one (L17)
+        with win.no_activation() as guard:           # Tk's real window is made hidden, it must not become the foreground one
             self.root = tk.Tk()
             self.root.withdraw()
             self.root.title(TITLE)
@@ -2738,7 +2710,7 @@ class App:
     # ------------------------------------------------------------------ building
     def min_size(self, work=None, frame=(0, 0)):
         """The smallest client size. It never asks for more than the work area minus the frame: a minimum bigger than the screen
-        would make the window taller than the monitor (L25), the content scrolls instead."""
+        would make the window taller than the monitor, the content scrolls instead."""
         w, h = self.th.u(1060), self.th.u(640)
         if work:
             w, h = min(w, max(1, work[2] - frame[0])), min(h, max(1, work[3] - frame[1]))
@@ -3084,7 +3056,7 @@ class App:
 
     def bind_toggle(self, text):
         """The key that shows the window also hides it while the window itself has the keyboard. AOT3 Hotkeys only reads keys while
-        the game or the Overlay is in front, so a click on this window leaves it deaf to its own key without this (live round L16)."""
+        the game or the Overlay is in front, so a click on this window leaves it deaf to its own key without this."""
         seq = keys.tk_sequence(text)
         if seq == self._toggle_seq:
             return
@@ -3652,8 +3624,6 @@ def shot_screen(name="DISPLAY9"):
         return None
     m = win.monitors().get(name)
     return (m[0], m[1]) if m else None
-
-
 
 
 def shoot(app, out, size=(1600, 900), screen=None, only=None):

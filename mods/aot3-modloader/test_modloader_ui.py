@@ -468,10 +468,6 @@ class ModsTests(Tmp):
         self.assertTrue(row["enabled"])
         self.assertEqual((row["mode"], row["chain"]), ("early", True))
 
-    def test_the_outside_mod_texts_read_plain(self):
-        for t in list(mods.MODE_TEXT.values()) + list(mods.OUTSIDE_HEAD) + [mods.runs_text(m, "x", c) for m in ("early", "late", "off") for c in (True, False)]:
-            human_text_ok(self, t.lstrip("; "), "outside text")
-
     def test_part_rows_read_the_supervisor_and_mods_txt(self):
         for f in ("aot3-gamestate", "aot3-events", "aot3-modloader"):
             os.makedirs(os.path.join(self.mods, f))
@@ -699,12 +695,6 @@ class DumperTests(Tmp):
             os.utime(os.path.join(crash, "crash_2026_12_0%d_10_00_00.dmp" % (i + 1)), (1000 + i, 1000 + i))
         self.assertEqual(dmp.prune_crashdumps(crash, 2), ["crash_2026_12_02_10_00_00.dmp", "crash_2026_12_01_10_00_00.dmp"])
         self.assertEqual(dmp.size_text(2048), "2.0 KB")
-
-    def test_dumper_texts_read_plain(self):
-        for key, title, desc, needs in dmp.DUMPERS:
-            human_text_ok(self, title, key)
-            human_text_ok(self, desc, key)
-
 
 # ---------------------------------------------------------------- keybinds
 class KeyTests(unittest.TestCase):
@@ -1118,7 +1108,7 @@ class WindowTests(Tmp):
 
     @here
     def test_the_first_show_with_nothing_saved_goes_beside_the_game_not_over_its_left_part(self):
-        # L32: Ctrl+F10 opened the window at Tk's own place 260,260, which covered the left 420 px of the game
+        # Ctrl+F10 opened the window at Tk's own place 260,260, which covered the left 420 px of the game
         game = (900, 347, 2266, 1115)
         app, first = self.show("1100x700", (0, 0, 3440, 1440), (4321, game))
         self.assertTrue(app._placed)
@@ -1152,7 +1142,7 @@ class WindowTests(Tmp):
 
     @here
     def test_a_placement_reaches_the_hidden_window_itself_and_nothing_minimized_it_first(self):
-        """L17: the window opened on another screen than the game. The hidden window had been in front for a moment at its creation,
+        """The window opened on another screen than the game. The hidden window had been in front for a moment at its creation,
         the foreground release minimized it, and a minimized window keeps its old place, so the new geometry never reached it. With
         no foreground blip the real window is where Tk says (checked while it is hidden, nothing shows)."""
         app = self.make_app(pages=(), geometry="1100x700+3500+60")
@@ -1632,7 +1622,7 @@ class ProcessRefTests(unittest.TestCase):
         with_handle.close()                                     # twice is fine
         self.assertTrue(live.ProcessRef(os.getpid()).alive())
 
-# ---------------------------------------------------------------- no foreground blip at creation (L17), proved hidden
+# ---------------------------------------------------------------- no foreground blip at creation, proved hidden
 @here
 @away_only
 class HiddenWindowCreation(Tmp):

@@ -234,7 +234,7 @@ def parts(py=None, runtime=None, options=None):
            "--default-clip", os.path.join(ai, "voices", "clips", "pool_male_1.wav")]
     overlay = [PY, "aot3_overlay.py", "--target-title", "AOT3", "--log", "overlay.log", "--allow-focus"]
     table = {
-        # Game State keeps the normal class (live round L36, branch gs-busy-stall): at below normal the whole part stood still for 2 to 9 s on a
+        # Game State keeps the normal class (branch gs-busy-stall): at below normal the whole part stood still for 2 to 9 s on a
         # PC whose cores were all busy, and every part that polls it timed out. It stays light by what it does (screen read on demand, scans only
         # when the pool is lost, two threads, resident pages), not by waiting for free cores.
         "gamestate": {"cmd": [PY, "aot3_gamestate.py"], "cwd": os.path.join(MODS, "aot3-gamestate"), "port": 8797, "priority": "normal"},

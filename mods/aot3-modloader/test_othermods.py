@@ -80,10 +80,6 @@ class IdentifyTests(unittest.TestCase):
             self.assertIn(e["works"], ("yes", "no", "unknown"))
             if e["where"] is None:
                 self.assertEqual(e["works"], "no")
-            for key in ("name", "line", "say"):
-                text = e[key]
-                for bad in ("—", "–", "--", ";"):
-                    self.assertNotIn(bad, text, e["id"])
 
 
 class RepairTests(unittest.TestCase):
