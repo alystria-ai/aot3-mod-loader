@@ -1,6 +1,6 @@
 {
  "name": "AOT3 Events",
- "version": "0.1.9",
+ "version": "0.1.10",
  "requires": ["AOT3 Game State 0.1.0"],
  "include": ["aot3_events.py", "events_policy.py", "settings.schema.json", "README.md"]
 }
