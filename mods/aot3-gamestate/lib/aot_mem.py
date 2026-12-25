@@ -145,11 +145,9 @@ RESIDENT_ONLY = True      # a scan reads only the pages that are in the game's w
 #                           resident would be paged back in by the read: the first scan of 8.6 GB took the game from 7.6 to 10.4 GB
 #                           resident (13 Dec 2026). A unit pool is written every frame, so it is resident, and a page the game never
 #                           touched holds no vtable. Switches itself off for the process when Windows cannot answer
-SCAN_THREAD_LEVEL = 0     # thread priority level of the scan workers (memscan.THREAD_BELOW_NORMAL is -1, 0 is the level of every other thread). Flat since
-#                           15 Dec 2026 (live round L36, branch gs-busy-stall): a scan thread that sat below the other threads of its process held
-#                           the GIL while Windows kept it off the CPU on a busy PC, and every other thread of the part (the HTTP answer of /state
-#                           too) waited for it, 2 to 4 s per stall in the load test (prototype\dev\gs_busy_stall.py, normal_lo against normal_flat)
-NEAR_BYTES = 64 * 2**20   # a "near" scan reads this far from the last pool's addresses (each way). Live round L23: 32 MB caught 1 load in 6
+# The scan workers keep the priority of the other threads: a scan thread below them holds the GIL while Windows keeps it off the CPU on a
+# busy PC, and every other thread of the part (the HTTP answer of /state too) waits for it, 2 to 4 s per stall in the load test
+NEAR_BYTES = 64 * 2**20   # a "near" scan reads this far from the last pool's addresses (each way). 32 MB caught 1 load in 6
 NEAR_EXTRA_BYTES = 16 * 2**20   # ... and this far from the spots older pools stood at (one chunk, a pool that comes back to the same place)
 CAP_BYTES = 1536 * 2**20  # a capped scan reads at most this much of its plan (nearest chunks first): L23 found every far pool in the first 1.1 GB
 
@@ -339,8 +337,7 @@ def find_vt_instances(h, vt, workers=None, hints=(), hint_sizes=(), near=None, e
     cancel: an Event of the caller. When it is set the workers take no further chunk (a read in progress ends first) and the call returns
     what was found so far with stats["cancelled"] True: such a scan is NOT a result, the caller drops it (a load made it useless).
     stats also has first_hit_chunks and first_hit_mb: how many chunks of the plan, and how many MB, the scan had done when the first copy
-    was found (None when it found none).
-    Every thread of the scan, the caller's too, runs at SCAN_THREAD_LEVEL for the length of the scan (the level of the other threads)."""
+    was found (None when it found none)."""
     import threading
     t0 = time.perf_counter()
     now = time.monotonic()
@@ -374,16 +371,11 @@ def find_vt_instances(h, vt, workers=None, hints=(), hint_sizes=(), near=None, e
     only_resident = RESIDENT_ONLY if resident is None else bool(resident)
 
     def work():
-        level = SCAN_THREAD_LEVEL
-        before = ms.set_thread_priority(level) if level != 0 else None
         try:
             _scan_chunks(h, vt, jobs, found, lock, stop, enough, tally, only_resident, cancel, prog)
         except Exception as exc:    # a half scan must not pass as a whole one
             errors.append(exc)
             stop.set()
-        finally:
-            if before is not None and before != level:
-                ms.set_thread_priority(before)       # the calling thread is not ours to keep low
 
     n = max(1, min(workers or SCAN_WORKERS, len(jobs)))
     threads = [threading.Thread(target=work, daemon=True) for _ in range(n - 1)]

@@ -31,8 +31,8 @@ GAP_S = 2.0                  # no read for longer than this is a pause, not doub
 NEAR_CM = 1000.0             # actors this close to where the unit was read are compared with where it is right now
 UNIT_POS = 0x70              # 3 f32 position in cm, 1.0, 3 f32 facing (aot_mem.check_full_unit)
 SAME_WAY = 0.7               # dot product of the two facings (within 45 degrees, a body that turns fast is a little behind)
-UNIT_BARS2_PTR, BARS2_BLOCK_PTR = 0x5C0, 0x430    # a second way from the unit to its bar block (L40): both lead to the same one, and the second is 0 in a battle (L69)
-BARS_MAX_OFF, BARS_NOW_OFF = 0xC4, 0xC8           # two i32 in the bar block beside the gas, most likely health: 1000 of 1000, 250 of 1000 while hurt (L69)
+UNIT_BARS2_PTR, BARS2_BLOCK_PTR = 0x5C0, 0x430    # a second way from the unit to its bar block: both lead to the same one, and the second is 0 in a battle
+BARS_MAX_OFF, BARS_NOW_OFF = 0xC4, 0xC8           # two i32 in the bar block beside the gas, most likely health: 1000 of 1000, 250 of 1000 while hurt
 WAIT, OK, OFF = "waiting", "confirmed", "off"
 
 

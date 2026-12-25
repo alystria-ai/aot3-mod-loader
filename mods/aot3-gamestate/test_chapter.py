@@ -1,4 +1,4 @@
-"""Tests for the chapter of the story as the game itself reports it (15 Dec 2026, player report: in Liberio, Chapter 9, the characters talk as at Trost).
+"""Tests for the chapter of the story as the game itself reports it (player report: in Liberio, Chapter 9, the characters talk as at Trost).
 
 The mission table maps the story hub ids 2400 to 2499 (Chapter 9 and the Final Chapter) to the marley stage, but nobody has seen those ids in the
 running game, so that stage is a guess and AI Companions never lets a guess lift the characters above the player's own Story stage. The save keeps
@@ -22,7 +22,7 @@ import savestate as ss  # noqa: E402
 TABLE = ss.load_table()
 TEXT = ss.load_mission_text()
 
-# the 12 bytes at root+0x2f3ae read in the running game by live round L35 (15 Dec 2026, read only): SAVE No. 1 (mission 1028, Chapter 2)
+# the 12 bytes at root+0x2f3ae read in the running game by live round L35 (read only): SAVE No. 1 (mission 1028, Chapter 2)
 # and SAVE No. 2 (mission 2500, Corps HQ, Chapter 3)
 LIVE = {1028: (bytes.fromhex("ffff1eff02ff000003040100"), 3), 2500: (bytes.fromhex("ffff1eff0204000004040100"), 4)}
 

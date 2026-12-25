@@ -463,7 +463,7 @@ class MemoryLoopReloadTests(LoopCase):
 
 
 class NoPlayerRecoveryTests(LoopCase):
-    """L62 (19 Dec 2026): after repeated hub reloads the pool Game State held was alive and its units were named, but the player unit of the
+    """After repeated hub reloads the pool Game State held was alive and its units were named, but the player unit of the
     new level lived somewhere else, so "player" stayed empty for minutes. No loss trigger fires for a pool that is whole, the near look adds
     only units within 32 MB, and the stale watch is blind without a player. The no player watch asks for a whole scan."""
 
@@ -524,7 +524,7 @@ class NoPlayerWatchTests(unittest.TestCase):
 
 
 class WiderHintsTests(unittest.TestCase):
-    """Live round L23: the near scan (32 MB) found the pool in 1 of 6 loads, the pool came back 0, 0, 43.7, 473 and 510 MB away. Older spots,
+    """The near scan (32 MB) found the pool in 1 of 6 loads, the pool came back 0, 0, 43.7, 473 and 510 MB away. Older spots,
     a wider window, a capped scan, a listing kept between passes."""
 
     def setUp(self):
@@ -699,7 +699,7 @@ class SpotAndRescanTests(SpotBase):
         self.assertEqual(ag.scan_cache, {})
 
     def test_only_a_scan_that_brings_a_different_pool_marks_the_units_found(self):
-        """L23: a 90 s or confirm scan re-reading the old pool during a load was marked as the units found: 30642 ms from the units to the names."""
+        """A 90 s or confirm scan re-reading the old pool during a load was marked as the units found: 30642 ms from the units to the names."""
         self.born(0x60001000)
         ag.reload_clock.arm(100.0, "player gone")
         ag.rescan(object(), 7, "full")              # nothing was known before: this is the pool
@@ -1013,52 +1013,6 @@ def ctypes_null_handle():
     return ctypes.c_void_p(0)
 
 
-# Windows thread priority
-@aot3_testguard.here
-class ThreadPriorityTests(unittest.TestCase):
-    def run_in_thread(self, fn):
-        out = []
-        t = threading.Thread(target=lambda: out.append(fn()))
-        t.start()
-        t.join(10)
-        return out[0]
-
-    def test_a_thread_can_be_put_below_normal_and_back(self):
-        def work():
-            before = ms.set_thread_priority(ms.THREAD_BELOW_NORMAL)
-            now = ms.set_thread_priority(ms.THREAD_BELOW_NORMAL)
-            ms.set_thread_priority(before)
-            return before, now, ms.set_thread_priority(before)
-
-        before, now, back = self.run_in_thread(work)
-        self.assertEqual((before, now, back), (0, -1, 0))
-
-    def test_the_scan_threads_keep_the_level_of_the_other_threads_since_gs_busy_stall(self):
-        """A scan thread below the others held the GIL while a busy PC kept it off the CPU, and /state stalled 2 to 4 s (test_state_publish.py)."""
-        self.assertEqual(aot_mem.SCAN_THREAD_LEVEL, 0)
-
-    def test_the_scan_can_run_below_normal_and_gives_the_callers_thread_back_as_it_was(self):
-        mem = FakeMemory({0x10000: bytearray(0x4000)})
-        mem.plant(0x10010)
-        seen = []
-        real = ms.set_thread_priority
-
-        def spy(level):
-            seen.append((threading.current_thread().name, level))
-            return real(level)
-
-        def work():
-            with mock.patch.multiple(ms, regions=mem.listing, read_into=mem.read_into), mock.patch.object(ms, "set_thread_priority", spy), \
-                    mock.patch.object(aot_mem, "RESIDENT_ONLY", False), mock.patch.object(aot_mem, "SCAN_THREAD_LEVEL", ms.THREAD_BELOW_NORMAL):
-                found = aot_mem.find_vt_instances(None, VT, workers=2)
-            return found, real(0)
-
-        found, level_after = self.run_in_thread(work)
-        self.assertEqual(found, [0x10010])
-        self.assertEqual(level_after, 0, "the thread that called the scan is not left at below normal")
-        self.assertIn(-1, [lvl for _, lvl in seen])
-
-
 class HelperTests(unittest.TestCase):
     def test_wait_schedule_backs_off_while_the_pool_stays_empty(self):
         self.assertEqual(ag._wait_for(ag.UNIT_NEAR_PASS_S, 1.0), 0.2)
@@ -1162,7 +1116,7 @@ class TitleBackOffTests(unittest.TestCase):
             self.assertIsNone(ag.units["empty_since"])
 
 
-# ---------------------------------------------------------------- later loads name people as fast as the first (L34, 15 Dec 2026)
+# ---------------------------------------------------------------- later loads name people as fast as the first
 # The first load of a game process named people 4.7 s after Next, the later ones 15 to 25 s: a scan that started before the pool was born found
 # nothing (9 to 14 s on a busy PC) and the next one started after a 5 s pause, a whole scan over the old level ran 11 s while the card showed, and
 # a quick scan only stopped early on a pool as big as the last one (65 units after 72: never) so each one read all 5.7 GB.
@@ -1291,7 +1245,7 @@ class SlowScanLoopCase(LoopCase):
 
 class HudRestartTests(SlowScanLoopCase):
     def test_the_hud_drops_the_scan_in_flight_and_names_come_within_a_second(self):
-        """L34: a scan in flight over the birth found nothing, the next one waited out its pause. The HUD ends the first at once and starts a
+        """A scan in flight over the birth found nothing, the next one waited out its pause. The HUD ends the first at once and starts a
         fresh whole one: names come about one scan after the HUD, not after the pause (UNIT_WHOLE_EVERY_S, 5 s) and a second scan."""
         self.settle_old_pool()
         self.armed = True                                     # from now on the first whole scan is the slow one
@@ -1374,7 +1328,7 @@ class HudNoteTests(unittest.TestCase):
 
 class PoolDiedTests(SlowScanLoopCase):
     def test_a_scan_that_reads_when_the_pool_dies_is_dropped(self):
-        """L34: the whole scan a loading card asked for ran 11 s over the old level while the load went on."""
+        """The whole scan a loading card asked for ran 11 s over the old level while the load went on."""
         self.settle_old_pool()
         self.armed = True
         ag.units.update(whole_due=time.time(), quick=False)    # the card asked for a whole scan of the pool that is still there

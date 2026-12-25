@@ -13,7 +13,7 @@ JSON to the url (127.0.0.1 only, 2 s timeout, dropped on failure, logged once).
 
 Polling: Game State GET /state?pace=idle (a background poll: it does not count as a consumer that wakes the camera search of Game State) at 2 Hz at most. After a minute without any change in the game state, 0.5 Hz. While
 Game State is down: 2, 4, 8, 16, 30 s between tries, and /health says so. When it does not answer (or answers with a snapshot marked stale) but AOT3.exe
-runs, Game State is only slow: tries come at most 4 s apart and the game is not reported as stopped (live round L36). /health says "slow" then.
+runs, Game State is only slow: tries come at most 4 s apart and the game is not reported as stopped. /health says "slow" then.
 
 python aot3_events.py [--port 8803] [--gamestate http://127.0.0.1:8797] [--data DIR] [--mods-dir DIR]
 python aot3_events.py --replay snapshots.json      feed a recorded list of {"t", "snap"} and print the events

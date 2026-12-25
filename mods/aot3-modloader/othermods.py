@@ -518,7 +518,7 @@ def made_for_older(path, game):
 
 
 # Fix For Shifts has two files. The one that speaks of a drive.txt bypass is for the Titan Shift of GitHub: with the 1.1.4 file of
-# Nexus it crashed the game at every transformation (live round L74, 2 of 2), the file called Nexus works.
+# Nexus it crashed the game at every transformation (2 of 2), the file called Nexus works.
 FIX_FOR_OTHER_EDITION = b"with drive.txt bypass"
 TITAN_SHIFT_NEXUS = ("acad8dccd30857a4e58816a1d984549bdc139a806a7636ef8a5f3daf40364e8f",)
 

@@ -7,13 +7,13 @@ them apart is that nothing happens to dead memory: a living unit changes many ti
 So while a title or a load shows and no unit has the player sign, the whole record of every unit of the pool is copied (put_aside). Once the
 level shows, a unit whose record still equals its copy is left out (is_old), and changed() looks at the copies again and again: a record that
 differs at two looks in a row belongs to somebody who lives, and comes back without a scan. One difference alone is no life: the game writes into
-the memory it took back now and then (L70, a dead Scout was listed beside the living one). Who comes back by such writes and then rests is left out
+the memory it took back now and then (a dead Scout was listed beside the living one). Who comes back by such writes and then rests is left out
 again. A copy never holds the player: only units without the player sign are copied, and the sign is inside the record.
 Every unit of the level is watched like that, not only the copied ones: at the Headquarters all 71 people changed at least every 1.5 s, only the
-dead rested (L72, 23 Dec 2026).
-L71 (23 Dec 2026): the refresh and the scans asked without the time and put dead units back. So the answer hangs on no argument any more.
+dead rested.
+The refresh and the scans asked without the time and put dead units back. So the answer hangs on no argument any more.
 
-L69 (22 Dec 2026): 2 min 42 s without a player after a load from the title, and then every second person twice.
+2 min 42 s without a player after a load from the title, and then every second person twice.
 Pure: the callers pass the reads and the times. Everything here only reads.
 """
 UNIT_SIZE = 0x600         # the units of a pool lie this far apart
@@ -97,7 +97,7 @@ class OldUnits:
 
     def changed(self, read, now, every=0.0, player=None, pool=()):
         """One look at every unit that has a copy, in a level. The units of the pool get a copy too: people walk out of a door in the middle of a
-        level and leave a dead record behind (L72). Returns the units that live after all, as far as they are not handed out yet
+        level and leave a dead record behind. Returns the units that live after all, as far as they are not handed out yet
         (self.back, the caller takes them out of it). player: the address of the player's unit, None while nobody has the player sign.
         Left out units come back after LOOKS looks in a row with a change. A unit that rests for STILL_S is left out (again): one that was
         written to once or twice is dead memory. That time only runs while the player's own record changes, so nobody is left out while the

@@ -6,14 +6,9 @@
 //     poke=RVA:HEX          write bytes at an rva (hex), before the search
 //     copy=FROM:LEN:TO      copy bytes inside the image
 //     scramble=FROM:TO      encrypt a range (xor with a running key), what a copy protection wrapper does to code on disk
-//     fn=FROM:TO            the function table entry that starts at FROM starts at TO instead, same length (keeps the order of the list)
-//     dup=RVA:TO            copy the function at RVA to TO and give it the pieces of whatever functions are there in the function table
 //     order                 swap two entries of the function table
-//     header=OFFSET:HEX     write bytes into the PE header
 //     base=HEX              pretend the image is loaded there (pointers in the constants are moved along with it)
 //     times=N               search N times and print only the time
-//   test_sitefind.exe --cold EXE COPY how   how long the first search takes when nothing of the exe is in memory: COPY is written past the
-//                                           file cache, mapped as an exe and searched. how: plain, or prefetch as the plugins do. Deletes COPY
 //   test_sitefind.exe --text                tests of the text form on its own: whole, cut, changed, for another exe, for another table
 #define WIN32_LEAN_AND_MEAN
 #define _CRT_SECURE_NO_WARNINGS
@@ -71,7 +66,7 @@ static bool Change(Img& g, const std::string& a) {
     uint8_t* m = g.mem.data();
     unsigned x = 0, y = 0, z = 0;
     int used = 0;
-    if (sscanf(a.c_str(), "poke=%x:%n", &x, &used) == 1 || sscanf(a.c_str(), "header=%x:%n", &x, &used) == 1) {
+    if (sscanf(a.c_str(), "poke=%x:%n", &x, &used) == 1) {
         for (size_t i = (size_t)used, k = 0; i + 1 < a.size(); i += 2, k++) {
             if (x + k >= g.mem.size()) return false;
             m[x + k] = (uint8_t)strtoul(a.substr(i, 2).c_str(), NULL, 16);
@@ -85,34 +80,6 @@ static bool Change(Img& g, const std::string& a) {
         return true;
     }
     uint32_t n = 0, p = Pdata(g, &n);
-    if (sscanf(a.c_str(), "fn=%x:%x", &x, &y) == 2) {
-        for (uint32_t i = 0; i < n; i++) {
-            uint8_t* e = m + p + i * 12;
-            if (SiteU32(e) != x) continue;
-            uint32_t end = y + SiteU32(e + 4) - x;
-            memcpy(e, &y, 4);
-            memcpy(e + 4, &end, 4);
-            return true;
-        }
-        return false;
-    }
-    if (sscanf(a.c_str(), "dup=%x:%x", &x, &y) == 2) {
-        // the pieces of the function at x, then the same pieces over the entries that start at or after y (their code is replaced too)
-        const SfUnit* u = nullptr;
-        for (int i = 0; i < kFindTable.nunits; i++) if (kFindTable.units[i].rva == x) u = &kFindTable.units[i];
-        if (!u) return false;
-        uint32_t i = 0;
-        while (i < n && SiteU32(m + p + i * 12) < y) i++;
-        uint32_t at = SiteU32(m + p + i * 12);
-        memcpy(m + at, m + x, u->size);
-        for (int k = 0; k < u->chunks; k++) {
-            uint32_t end = at + kFindTable.chunks[u->chunk0 + k];
-            memcpy(m + p + (i + k) * 12, &at, 4);
-            memcpy(m + p + (i + k) * 12 + 4, &end, 4);
-            at = end;
-        }
-        return true;
-    }
     if (a == "order") { uint8_t t[12]; memcpy(t, m + p, 12); memcpy(m + p, m + p + 1200, 12); memcpy(m + p + 1200, t, 12); return true; }
     unsigned long long base = 0;
     if (sscanf(a.c_str(), "base=%llx", &base) == 1) {
@@ -185,43 +152,7 @@ static void TextTests() {
     (void)text;
 }
 
-static int Cold(const char* from, const char* to, bool prefetch) {
-    FILE* in = fopen(from, "rb");
-    const DWORD step = 1 << 20;
-    uint8_t* buf = (uint8_t*)VirtualAlloc(NULL, step, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-    HANDLE out = CreateFileA(to, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH, NULL);
-    if (!in || !buf || out == INVALID_HANDLE_VALUE) { printf("cannot copy\n"); return 2; }
-    size_t got;
-    DWORD put;
-    while ((got = fread(buf, 1, step, in)) > 0) {
-        memset(buf + got, 0, step - got);
-        WriteFile(out, buf, (DWORD)((got + 4095) & ~(size_t)4095), &put, NULL);
-    }
-    fclose(in);
-    CloseHandle(out);
-    HMODULE h = LoadLibraryExA(to, NULL, DONT_RESOLVE_DLL_REFERENCES);
-    SiteImage im;
-    if (!h || !SiteImageFromHeaders((const uint8_t*)h, (uint64_t)h, &im)) { printf("cannot map\n"); return 2; }
-    static SfWork w;
-    static SfResult r;
-    LARGE_INTEGER t0, t1, t2, t3, fq;
-    QueryPerformanceFrequency(&fq);
-    QueryPerformanceCounter(&t0);
-    if (prefetch) FbPrefetch(im);
-    QueryPerformanceCounter(&t1);
-    SfFind(kFindTable, im, &w, &r);
-    QueryPerformanceCounter(&t2);
-    SfFind(kFindTable, im, &w, &r);
-    QueryPerformanceCounter(&t3);
-    auto ms = [&](LARGE_INTEGER a, LARGE_INTEGER b) { return 1000.0 * (double)(b.QuadPart - a.QuadPart) / (double)fq.QuadPart; };
-    printf("%s: cold %.1f ms (asking for it %.1f, searching %.1f), again %.1f ms, %d of %d found\n", prefetch ? "prefetch" : "plain", ms(t0, t2), ms(t0, t1), ms(t1, t2), ms(t2, t3), r.found, kFindTable.nunits);
-    FreeLibrary(h);
-    DeleteFileA(to);
-    return 0;
-}
-
 int main(int argc, char** argv) {
-    if (argc == 5 && !strcmp(argv[1], "--cold")) return Cold(argv[2], argv[3], !strcmp(argv[4], "prefetch"));
     if (argc == 2 && !strcmp(argv[1], "--text")) {
         TextTests();
         printf("%d passed, %d failed\n", g_pass, g_fail);

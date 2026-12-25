@@ -1,6 +1,6 @@
 """Where the player looks: one direction (yaw) from the player's facing and the camera, whichever the player turned last.
 
-Live round L10 (9 Dec 2026, Trost wall) showed why neither source alone is right:
+Live round L10 (Trost wall) showed why neither source alone is right:
   - the player character turns to face the walking direction (unit facing, +0x80), and the camera never follows that turn in
     town: it only moves with the player. A player who walks toward Pixis faces Pixis while the camera still looks the old way.
   - the mouse turns the camera (about 0.04 degrees a count, limited to about 20 degrees in town) and the character stays put.

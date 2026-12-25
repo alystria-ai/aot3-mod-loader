@@ -116,7 +116,7 @@ UNIT_REFRESH_S = 30.0  # a quiet pool is looked at again near where it stands (u
 UNIT_REFRESH_AGAIN_S = 4.0   # ... and again this soon when that found a new unit (they come in bursts)
 UNIT_REFRESH_NEAR_BYTES = 32 * 2**20   # the refresh reads this far from each unit of the pool, each way
 UNIT_LOAD_SCAN_GAP_S = 30.0   # a loading card (memstate.LOAD_KINDS) asks for one whole scan, at most this often
-NO_PLAYER_STEPS_S = (6.0, 20.0, 60.0, 180.0, 300.0)   # L62: a live pool with no player unit in it for this long (then the next step) asks for one whole scan
+NO_PLAYER_STEPS_S = (6.0, 20.0, 60.0, 180.0, 300.0)   # A live pool with no player unit in it for this long (then the next step) asks for one whole scan
 STALE_STEPS_S = (120.0, 300.0, 900.0, 1800.0)   # StaleWatch: no unit moved for this long, then a whole scan. Each new scan waits the next step
 UNIT_NEAR_PASS_S = ((120.0, 0.2), (None, 0.5))   # while there are no units: (empty for less than, seconds between the cheap near passes)
 UNIT_EMPTY_SCAN_S = ((10.0, 0.5), (60.0, 2.0), (None, 30.0))   # ... and between whole pool scans when no pool was ever seen in this game process (a title screen: a scan reads 4.6 GB, 70 percent of a core with the old 5 s, L31). A load or the HUD showing starts the fast steps again (note_screen_kind)
@@ -124,7 +124,7 @@ EMPTY_RESTART_KINDS = ("card", "story_card", "gameplay")   # a screen kind that 
 UNIT_EMPTY_WHOLE_S = ((120.0, 0.3), (None, 5.0))   # ... with a known pool (a load is going on): whole scans back to back, a long stretch backs off
 UNIT_EMPTY_CAP_S = ((120.0, 0.4), (None, 5.0))     # ... and the capped scans between them (the first CAP_BYTES of the plan, nearest first)
 UNIT_WHOLE_EVERY_S = 5.0   # during a load a whole scan (fresh listing, no cap) follows the capped ones this long after the last whole one ended
-# Later loads (live round L34, 15 Dec 2026: the first load named people 4.7 s after Next, three more took 15 to 25 s). The pool of a level is born
+# Later loads (15 Dec 2026: the first load named people 4.7 s after Next, three more took 15 to 25 s). The pool of a level is born
 # about when the card is left (every scan that started before the HUD found no valid unit, in all four loads), so the scan that names people is the first one
 # that STARTS after the birth. The old schedule had a scan in flight over the birth (found nothing, 9 to 14 s on a busy PC), then waited its pause (5 s between whole scans),
 # then read all 5.7 GB again, because a quick scan only stopped early on a pool as big as the last one (65 units after 72: never). Now:
@@ -187,7 +187,7 @@ def log(msg):
 # The unit record itself does not say who it is, but its actor in the game's actor table does (identity.py, read live every pass, so
 # those names need no keeping). The names that do not come from the game are the ones the player sets by hand (POST /name), keyed by the
 # unit's address. The addresses of the unit pool stay the same for as long as the game process lives, but the names lived only in this
-# service, so after a restart the soldier the player called Rico before was another unit after (live round L10, 9 Dec 2026). Manual names
+# service, so after a restart the soldier the player called Rico before was another unit after. Manual names
 # are kept in the data folder with the identity of the game process (pid and start time) and put back for the units that are still in the
 # pool. A new game process has other addresses, so a file of another process is never used.
 DATA = os.environ.get("AOT3_DATA") or os.path.join(os.environ.get("LOCALAPPDATA", HERE), "AOT3Mods")
@@ -243,7 +243,7 @@ def restore_names(addrs):
                     continue
                 if addr not in alive or not isinstance(name, str):
                     continue
-                if addr not in manual:     # an empty manual name is "nobody special" (J11), it is kept too
+                if addr not in manual:     # an empty manual name is "nobody special", it is kept too
                     manual[addr] = name.strip()[:40]
                     n += 1
         names_store["restored"] = True
@@ -536,7 +536,7 @@ def rescan(h, pid, mode="full", cancel=None):
         units["whole_end"] = t1
     scan_ms = int(round((t1 - t0) * 1000))
     # A pool another scan published meanwhile is checked BEFORE the lock is taken: reading the game's memory under the global lock would
-    # hold up everything that wants the lock (the snapshot, the memory loop) while the game pages the memory in (L36, a load on a busy PC)
+    # hold up everything that wants the lock (the snapshot, the memory loop) while the game pages the memory in (a load on a busy PC)
     seen_pool = units["addrs"]
     seen_valid = [a for a in seen_pool if valid(a)] if seen_pool and seen_pool is not previous else []
     with lock:
@@ -1012,7 +1012,7 @@ class StaleWatch:
 
 
 stale = StaleWatch()
-# L62 (19 Dec 2026): after several hub reloads in one game process /state named the units (identity read them) but "player" stayed empty for
+# After several hub reloads in one game process /state named the units (identity read them) but "player" stayed empty for
 # minutes. The pool was alive, so none of the loss triggers fired (those need a unit of the pool to be gone), the near look only ADDS units
 # within 32 MB of the pool, and the stale watch is blind while there is no player (its signature is None). The player unit of the new level
 # lived outside the pool this service held. This watch counts the time a live pool has no player unit and asks for a whole scan (a few
@@ -1052,7 +1052,7 @@ def sort_old_units(h, me, me_addr, others, now):
             units_wake.set()
             return []
     back = old_units.changed(read, now, 0.0 if me is None else OLD_LOOK_S, me_addr if me is not None else None, [a for a, _ in others])
-    # on every pass, not only when the level begins to show: a unit can die in the middle of it, and one that came back by mistake rests again (L72)
+    # on every pass, not only when the level begins to show: a unit can die in the middle of it, and one that came back by mistake rests again
     left = {a for a, _ in others if a not in back and old_units.is_old(read, a)}
     if left:
         with lock:
@@ -1330,7 +1330,7 @@ KIND_POLL_S = 0.25      # kind_loop reads the state stack this often
 KIND_READ_S = 0.2       # memstate.ScreenMemory reads memory at most this often
 LINE_SHOW_S = 6.0       # a subtitle line is "on screen" (screen.last_line) this long after Game State first saw it in the game's log
 LINES_KEPT = 12         # lines kept for /state "lines"
-MARKER_PROVEN = False     # distance_m is told only once the HUD's objective marker record is found (L44, L45: record 0 is not it)
+MARKER_PROVEN = False     # distance_m is told only once the HUD's objective marker record is found (L45: record 0 is not it)
 NO_MARKER_STAGES = (30,) # stages whose objective marker is not found (L44: Corps Headquarters keeps the old field markers), distance_m is null there
 GAS_FRESH_S = 2.0      # a gas reading older than this is not told (the unit pass stopped, or a load)
 screen_mem = {"reader": None}   # the memstate.ScreenMemory of this game process, None without a game or on an exe that was not checked
@@ -1511,8 +1511,8 @@ def screen_live(kind_fields, mission, marker_cm, player, now):
         return out, stage
     out["objective"] = (mission or {}).get("task")
     out["quest_title"] = (mission or {}).get("quest")
-    # The marker the HUD shows is not found: record 0 was 828 m against the HUD's 1760 m in the field (L44), 4283 m against 5 m at Corps
-    # Headquarters (L44) and 5217 m against 180 m in Trost (L45). A wrong distance is worse than none, so distance_m stays null until it is.
+    # The marker the HUD shows is not found: record 0 was 828 m against the HUD's 1760 m in the field, 4283 m against 5 m at Corps
+    # Headquarters and 5217 m against 180 m in Trost. A wrong distance is worse than none, so distance_m stays null until it is.
     if MARKER_PROVEN and not (stage and stage.get("stage") in NO_MARKER_STAGES):
         out["distance_m"] = savestate.marker_distance_m(marker_cm, (player or {}).get("pos"))
     with lock:
@@ -1810,7 +1810,7 @@ def file_loop():
         time.sleep(1.0)
 
 
-# ---------------- the published snapshot (live round L36, 15 Dec 2026) ----------------
+# ---------------- the published snapshot ----------------
 # GET /state used to build the snapshot in the HTTP thread: it took the global lock and read the part's state under it, so the answer
 # waited for everything that held the lock or the GIL at that moment. On a loaded PC (the other game, a local model, other jobs) 25 of 2583
 # polls timed out at 3 s and Events saw Game State "down" for 72 s. Now one publisher thread builds the snapshot (at most

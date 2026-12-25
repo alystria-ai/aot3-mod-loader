@@ -537,7 +537,7 @@ class LoaderTests(unittest.TestCase):
         r, log, status = self.run_game(g)
         self.assertEqual(r["after_load"], [["attach", "dinput8.dll"], ["reserved-null", "dinput8.dll"]])
         self.assertEqual(self.count(r["final"], "proxy-create-called"), [])
-        # L32: the note told a file that is already early to "set it to early". It says what is true and names the other choice
+        # The note told a file that is already early to "set it to early". It says what is true and names the other choice
         note = self.by_file(status)["plugins\\dinput8.dll"]["note"]
         self.assertIn("loaded before the game as it always was", note)
         self.assertNotIn("Set it to early", note)
@@ -660,7 +660,7 @@ class LoaderTests(unittest.TestCase):
         self.assert_chain_crash_in_status(status, log)
 
     def assert_chain_crash_in_status(self, status, log):
-        """L24: the status file (and so the Mods tab) must call the crashed file failed and crashed, not loaded."""
+        """The status file (and so the Mods tab) must call the crashed file failed and crashed, not loaded."""
         by = self.by_file(status)
         boom = by["plugins\\dinput8\\boom.dll"]
         self.assertEqual(boom["state"], "failed")

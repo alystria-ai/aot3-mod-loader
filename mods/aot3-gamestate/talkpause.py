@@ -18,7 +18,7 @@ How a pause runs:
   tick()         every TICK_S: keeps the key block fresh, and resumes when the lease ran out (LEASE_S without a beat, the
                  talk service died) or the pause is older than MAX_S.
 
-Menu free method (9 Dec 2026, analysis\\freeze-counters-aot3.md): the AOT3 AI plugin (aot3_ai.dll) can set bit 1 of the game's
+Menu free method (analysis\\freeze-counters-aot3.md): the AOT3 AI plugin (aot3_ai.dll) can set bit 1 of the game's
 frame stop mask, which makes the game time step 0 with no menu on screen. When TalkPause gets a freeze adapter (FreezePause) it
 tries that first and falls back to the pause menu when the plugin is missing, the build is unknown or the freeze does not take.
 The freeze needs no Esc and no key block. Its heartbeat is renewed every tick, and the plugin releases the game by itself within
@@ -27,7 +27,7 @@ live round L12 (9 Dec 2026), which ran real talks on the Trost wall with it: the
 menu never showed, the mask cleared with the end of the talk, a second talk worked and a killed Game State was released in under a
 second. AOT3_FREEZE_PAUSE=0 turns it off again (the pause menu is then used), =1 forces it on. Lips: the game's lip clips run on
 the world clock. Since AOT3 AI plugin v2 the plugin moves our own lip clip by real time while its freeze holds the world, so mouths
-move during a frozen talk (live round L13). The pause menu fallback stops the facial update itself: mouths stand still there.
+move during a frozen talk. The pause menu fallback stops the facial update itself: mouths stand still there.
 
 Everything that touches the game comes in as functions, so the tests drive it with fakes.
 """
@@ -43,7 +43,7 @@ CLOSE_WAIT_S = 2.5     # ... and be gone this soon after the Esc of a resume
 LOOK_EVERY_S = 0.3
 TICK_S = 0.25
 SCREEN_FRESH_S = 3.0   # the gameplay reading that allows a pause must be this new
-PREFER_FREEZE = True   # pass the menu free freeze by default (live proof: round L12, 9 Dec 2026)
+PREFER_FREEZE = True   # pass the menu free freeze by default (live proof: round L12)
 FREEZE_ON_WAIT_S = 1.0 # the plugin must report the freeze this soon
 ESC = 0x01
 BLOCK_KEYS = (0x01, 0x1C, 0x9C, 0xC8, 0xD0)     # Esc, Enter, numpad Enter, Up, Down (the AOT3 Overlay hides the same five)

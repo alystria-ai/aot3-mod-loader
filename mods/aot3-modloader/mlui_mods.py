@@ -242,7 +242,6 @@ def write_order(path, ordered, off):
 
 
 # ------------------------------------------------------------------ other mods' dinput8.dll: how they run
-MODE_TEXT = {"early": "early, before the game", "late": "late, like a plugin", "off": "off"}
 OUTSIDE_HEAD = ["; How other mods' dinput8.dll files run. The Mods tab of the Mod Loader window writes this file.",
                 "; early = before the game and chained into DirectInput8Create, late = like a normal plugin after the game started.",
                 "; A change counts from the next game start. A name is a path from the game folder or a bare file name."]

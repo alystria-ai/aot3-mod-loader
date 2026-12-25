@@ -1,4 +1,4 @@
-"""Tests for the Titan read of memstate.py (ideas-titans, 19 Dec 2026): Titans near the player from the game's actor table, with the
+"""Tests for the Titan read of memstate.py: Titans near the player from the game's actor table, with the
 Titan kinds from titan_kinds.json. Fake memory only, no game needed.
 """
 import os

@@ -1,4 +1,4 @@
-"""Tests for the game's own moments in memstate.py (gap row 11, 18 Dec 2026): the states Gift (29), Dining (14) and Camping (15). Their ids were
+"""Tests for the game's own moments in memstate.py: the states Gift (29), Dining (14) and Camping (15). Their ids were
 read offline from the exe, the 15 ids seen live are checked here against the same table. That these states are on top of the stack at a gift, a
 meal or a camp is UNCONFIRMED, see agent-reports/gap-game.md live check G1. The memory is fake.
 """

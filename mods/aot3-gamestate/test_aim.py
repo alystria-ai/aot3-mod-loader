@@ -1,5 +1,5 @@
 """Tests for where the player looks: the camera pair in game memory (aot_cam.py), the aim rule (aim.py) and the target Game State
-picks from it (live round L10, 9 Dec 2026, Trost wall).
+picks from it (9 Dec 2026, Trost wall).
 No game: the memory buffers are real bytes recorded from the running game (fixtures\\camera_l10.json, 0x100 bytes around three
 copies of the camera pair, with the player's unit position), and the characters are the real wall layout of that round.
 """
@@ -234,7 +234,7 @@ class TrackerTests(unittest.TestCase):
 
 @aot3_testguard.here
 class IndoorCameraTests(unittest.TestCase):
-    """Corps HQ indoors, SAVE No. 2 (live round indoor-camera, 15 Dec 2026). Real bytes from the running game
+    """Corps HQ indoors, SAVE No. 2 (live round indoor-camera). Real bytes from the running game
     (fixtures\\camera_indoor_hq.json): copies of the camera pair at rest and after a mouse look of 300 counts, and copies read twice
     0.4 s apart after a look and a fresh scan, live ones and freed ones that keep the old picture. Live round L32 found 0 copies
     here in 6 scans: the unit z has no +100000 offset indoors, so the old rule looked 1000 m away."""
@@ -346,7 +346,7 @@ class PickOrderTests(unittest.TestCase):
 
 
 class RescanTests(unittest.TestCase):
-    """Live round L10: the unit rescan (25 s and more) ran inside the 0.3 s memory loop and froze the player and every bearing.
+    """The unit rescan (25 s and more) ran inside the 0.3 s memory loop and froze the player and every bearing.
     It runs on its own thread now, after the first scan."""
 
     def test_the_async_rescan_clears_busy_when_it_works_and_when_it_fails(self):

@@ -74,7 +74,7 @@ class FakeGame:
         self.q(0x41000000 + memstate.BARS_BLOCK_PTR, one)
         self.q(UNIT + lp.UNIT_BARS2_PTR, second)
         self.q(0x42000000 + lp.BARS2_BLOCK_PTR, two)
-        self.put(one + 0xC4, struct.pack("<2i", top, now) + bytes(4))        # the maximum first (L69)
+        self.put(one + 0xC4, struct.pack("<2i", top, now) + bytes(4))        # the maximum first
         self.put(one + memstate.GAS_OFF, struct.pack("<f", gas))
 
     def stand(self, unit, me):
@@ -165,7 +165,7 @@ class ProofTests(unittest.TestCase):
         self.assertEqual(self.p.state, lp.WAIT)
 
     def test_the_gas_while_hurt_and_in_a_battle_without_the_second_way(self):
-        """L69: 250 of 1000 with a red screen, and the second pointer of the player's unit was 0 all through the battle."""
+        """250 of 1000 with a red screen, and the second pointer of the player's unit was 0 all through the battle."""
         t = iter(range(100, 100000))
         ok = lambda: [self.p.gas_ok(self.g.read, UNIT, next(t)) for _ in range(5)][-1]
         for kw, want in ((dict(now=250), True), (dict(now=0), True), (dict(now=250, second=0), True), (dict(second=0), True),
@@ -248,7 +248,7 @@ class InGameState(unittest.TestCase):
         self.assertEqual({a: v[0] for a, v in got.items()}, {UNIT: self.reader.names.labels[146], OTHER: "Mikasa"})
         self.assertTrue(all(v[1] for v in got.values()))
         self.assertEqual(ag.S["exe"]["live_checks"]["slot"], "off")
-        # the known version believes the slot, but only one of two units can have it (L71): the other one gets who stands at her place
+        # the known version believes the slot, but only one of two units can have it: the other one gets who stands at her place
         known = identity.IdentityReader(self.g.read, BASE)
         self.assertEqual({d["label"] for d in known.read([(UNIT, PLAYER_AT), (OTHER, self.HER)]).values()}, {"Pixis", "Mikasa"})
         # a slot field that is right is used once it held

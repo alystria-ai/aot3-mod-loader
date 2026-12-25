@@ -1,11 +1,10 @@
-"""Tests for the published snapshot of Game State (live round L36, 15 Dec 2026, branch gs-busy-stall).
+"""Tests for the published snapshot of Game State (15 Dec 2026, branch gs-busy-stall).
 
-L36: on a loaded PC 25 of 2583 /state polls timed out (3 s, gaps up to 4.5 s) and Events saw Game State "down" for 72 s. The cause (see
+On a loaded PC 25 of 2583 /state polls timed out (3 s, gaps up to 4.5 s) and Events saw Game State "down" for 72 s. The cause (see
 agent-reports\\gs-busy-stall.md, measured with prototype\\dev\\gs_busy_stall.py): a below normal part is not run at all while every core is
 busy, and a scan thread below the other threads of a part keeps the GIL while it is kept off the CPU. The code side of the answer:
   * /state, /health, /characters and /target never wait for the global lock, a scan or the screen: one publisher thread builds the
-    snapshot, the HTTP threads hand out the last one (at most SNAP_WAIT_S wait for a newer one), marked "stale" when it is old,
-  * the scan threads and the camera thread have the level of the other threads (aot_mem.SCAN_THREAD_LEVEL 0).
+    snapshot, the HTTP threads hand out the last one (at most SNAP_WAIT_S wait for a newer one), marked "stale" when it is old.
 No game, no screen, no key.
 """
 import os
@@ -133,50 +132,3 @@ class FileLoopTests(unittest.TestCase):
             self.assertIs(ag.latest_snapshot(ag.FILE_SNAP_MAX_AGE_S), snap)
             ag.published["t"] = time.time() - 10
             self.assertIsNone(ag.latest_snapshot(ag.FILE_SNAP_MAX_AGE_S))
-
-
-@aot3_testguard.here
-class FlatThreadLevelTests(unittest.TestCase):
-    """prototype\\dev\\gs_busy_stall.py: a scan thread below the other threads of a normal part made /state stall 2 to 4 s (4 of 61 polls) while
-    all cores were busy, the same scan at the level of the other threads did not (0 of 100, 91 ms at most)."""
-
-    def run_in_thread(self, fn):
-        out = []
-        t = threading.Thread(target=lambda: out.append(fn()))
-        t.start()
-        t.join(10)
-        return out[0]
-
-    def scan_levels(self, level):
-        class Mem:
-            def listing(self, h, lo=0, hi=0x7FFFFFFFFFFF):
-                return [(0x10000, 0x4000)]
-
-            def read_into(self, h, addr, ptr, size):
-                return size
-        seen = []
-        real = ms.set_thread_priority
-
-        def spy(lvl):
-            seen.append(lvl)
-            return real(lvl)
-
-        def work():
-            mem = Mem()
-            with mock.patch.multiple(ms, regions=mem.listing, read_into=mem.read_into), mock.patch.object(ms, "set_thread_priority", spy), \
-                    mock.patch.object(aot_mem, "RESIDENT_ONLY", False), mock.patch.object(aot_mem, "SCAN_THREAD_LEVEL", level):
-                aot_mem.find_vt_instances(None, 0x7FF612345678, workers=2)
-            return real(0)
-        after = self.run_in_thread(work)
-        return seen, after
-
-    def test_the_scan_threads_keep_the_level_of_the_other_threads_by_default(self):
-        self.assertEqual(aot_mem.SCAN_THREAD_LEVEL, 0)
-        seen, after = self.scan_levels(aot_mem.SCAN_THREAD_LEVEL)
-        self.assertEqual(seen, [], "no thread of the scan changed its level")
-        self.assertEqual(after, 0)
-
-    def test_a_lower_level_is_still_possible_and_gives_the_callers_thread_back_as_it_was(self):
-        seen, after = self.scan_levels(ms.THREAD_BELOW_NORMAL)
-        self.assertIn(ms.THREAD_BELOW_NORMAL, seen)
-        self.assertEqual(after, 0, "the thread that called the scan is not left low")

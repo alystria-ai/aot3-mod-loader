@@ -80,13 +80,13 @@ class OldUnitsTests(unittest.TestCase):
         self.look(20)
 
     def test_one_write_into_dead_memory_brings_nobody_back(self):
-        """L70: a Scout of the level before was listed beside the living one."""
+        """A Scout of the level before was listed beside the living one."""
         self.in_level()
         self.assertEqual((self.look(21, a1=b"wri."), self.left_out()), ([], [1, 2]))
         self.assertEqual((self.look(22), self.look(23, a1=b"wr2."), self.left_out()), ([], [], [1, 2]))
 
     def test_who_comes_back_by_two_writes_and_then_rests_is_left_out_again(self):
-        """L71: the memory of the level before is written to several times right after a fast travel."""
+        """The memory of the level before is written to several times right after a fast travel."""
         self.in_level()
         self.assertEqual((self.look(21, a1=b"wr1."), self.look(22, a1=b"wr2."), self.left_out()), ([], [1], [2]))
         for t in (23, 24):
@@ -117,7 +117,7 @@ class OldUnitsTests(unittest.TestCase):
         self.assertEqual(self.left_out(), [2])
 
     def test_who_leaves_in_the_middle_of_a_level_is_left_out(self):
-        """L72: a Scout walked out of the door, the record stayed in the list. No load, no copy."""
+        """A Scout walked out of the door, the record stayed in the list. No load, no copy."""
         self.o.screen("gameplay")
         def look(t, *alive, tick=True):
             for a in alive:
@@ -386,7 +386,7 @@ class LoadTests(LevelCase):
         self.assertEqual(self.scans(), n)
 
     def test_the_refresh_and_the_scans_never_put_a_dead_unit_back(self):
-        """L71: they asked with the time left out, and a dead unit that was written to once came back for good."""
+        """They asked with the time left out, and a dead unit that was written to once came back for good."""
         old = self.first_level()
         dead = old[1]
         self.world.ticking.discard(dead)
@@ -408,7 +408,7 @@ class LoadTests(LevelCase):
         self.assertNotIn(dead, ag.units["addrs"])
 
     def test_the_dead_leave_the_list_without_any_scan(self):
-        """L72: marked as dead, but only the first pass of a level and a whole scan took them out."""
+        """Marked as dead, but only the first pass of a level and a whole scan took them out."""
         old = self.first_level()
         self.wait(lambda: not ag.units.get("busy"))
         with mock.patch.object(oldunits, "STILL_S", 0.4), mock.patch.object(ag, "rescan", lambda *a, **k: False):

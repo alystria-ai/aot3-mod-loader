@@ -26,7 +26,7 @@ def game_stage(stack, stage, root=ROOT, **kw):
 class AreaTests(unittest.TestCase):
     @here
     def test_another_stage_has_its_name_from_the_area_table(self):
-        """L44: record k of the game's area table (data1 737) names stage k, which holds for all three stages seen live."""
+        """Record k of the game's area table (data1 737) names stage k, which holds for all three stages seen live."""
         self.assertEqual(ms.area(55), {"stage": 55, "name": "Restaurant"})
         self.assertGreaterEqual(len(ms.STAGE_TABLE), 70)
         for st, name in ms.STAGE_NAMES.items():
@@ -61,7 +61,7 @@ def game_hub(stack, stage, hub, place=None, place_id=193, **kw):
     return m
 
 
-# (stage byte, hub area value) -> the place the player stood in, every pair read live in round L46 (two sessions, 16 Dec 2026):
+# (stage byte, hub area value) -> the place the player stood in, every pair read live in round L46 (two sessions):
 # map fast travels Corps HQ to the Training Area and back, the Training Area to Trost and back, and save loads of slot 2 (HQ),
 # slot 3 (Training Area) and slot 4 (Trost) each followed by a fast travel.
 L46_LIVE = [
