@@ -167,11 +167,12 @@ class AreaObjectiveTests(unittest.TestCase):
     def test_a_stage_without_a_number_has_no_area(self):
         """As recorded in a real battle: a load, then no stage and no mission number, then the hub again."""
         r = Run().boot()
-        hub = mk(location=self.AREA, mission_id=1)
+        hub = mk(location=self.AREA, objective="Talk with Commander Pixis")
         for snap, seconds, area in ((hub, 5, self.AREA), (mk(stype="loading_card"), 20, self.AREA), (mk(), 2, self.AREA), (mk(), 5, None),
                                     (mk(stype="pause_menu"), 5, None), (hub, 5, self.AREA)):
             r.hold(snap, seconds)
-            self.assertEqual(r.p.view()["area"], area)
+            self.assertEqual((r.p.view()["area"], r.p.view()["objective"]), (area, area and "Talk with Commander Pixis"))
+        self.assertEqual(r.of("objective_changed"), [])
 
     def test_a_game_restart_forgets_the_task_and_the_next_first_reading_is_a_baseline_again(self):
         r = Run().boot()
@@ -319,6 +320,15 @@ class BattleTests(unittest.TestCase):
             r.hold(mk(gas=1.0, chars=crowd(8), stage_id=stage), 120)
             self.assertEqual(r.of("battle_started"), [], stage)
             self.assertEqual(r.p.view()["battle"]["crowd_held"], "hub")
+
+    def test_a_battle_ends_soon_after_the_way_back_to_a_hub(self):
+        """It stayed on for 22 s in the hub. A battle that began in the hub itself keeps the usual end time."""
+        for began, seconds, ended in ((None, 5, ["hub"]), (30, 5, []), (30, 30, ["quiet"])):
+            r = Run(tuning={"churn_limit": 99}).boot()
+            r.hold(mk(gas=1.0, chars=titans(), stage_id=began), 10)
+            self.assertEqual(len(r.of("battle_started")), 1)
+            r.hold(mk(gas=1.0, stage_id=30), seconds)
+            self.assertEqual([e["data"]["reason"] for e in r.of("battle_ended")], ended)
 
     def test_after_the_crowd_was_gone_for_the_end_time_a_crowd_may_start_a_battle_again(self):
         r = Run(tuning={"churn_limit": 99}).boot()

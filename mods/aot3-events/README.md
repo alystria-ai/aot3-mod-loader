@@ -18,7 +18,7 @@ Version 0.1.0. Requires **AOT3 Game State 0.1.0** and Python 3.12 on Windows. No
 | `calm_started` | the game screen is showing and nothing happened for 20 seconds (see below) |
 | `calm_ended` | any of those things happens again, the event says which |
 | `battle_started` | the fight signs add up to a score of 3 or more for 3 seconds, with confidence `low` or `high` |
-| `battle_ended` | 20 seconds with no direct sign of a fight (see Battle), or the score under 2 for 20 seconds, or the game stops |
+| `battle_ended` | 20 seconds with no direct sign of a fight (see Battle), or the score under 2 for 20 seconds, or 3 seconds back in a hub, or the game stops |
 | `moment_started` | the screen is one of the game's own moments for 1.5 seconds: `moment` is `gift` (the gift menu), `dining` (a meal) or `camping` (a camp). Not confirmed against the game yet, see Limits |
 | `moment_ended` | the screen has left that moment for 1.5 seconds, with `duration_s` |
 | `slow_motion_started` | the game world runs slower (a finisher, a part break, Focus Mode), sent within about 0.05 seconds with the `factor` of that moment (0.2 is a fifth of the speed) and the `area` |

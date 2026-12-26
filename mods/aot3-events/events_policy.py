@@ -91,7 +91,7 @@ SETTINGS = {
 # Fixed numbers behind the rules. Tests may override them with Policy(tuning={...}).
 TUNING = {
     "game_start_s": 2.0, "game_stop_s": 4.0, "gs_down_stop_s": 120.0,
-    "screen_hold_s": 2.0, "stage_confirm_s": 1.0, "no_stage_s": 3.0, "obj_confirm_s": 1.5, "similar": 0.8,
+    "screen_hold_s": 2.0, "stage_confirm_s": 1.0, "no_stage_s": 3.0, "hub_end_s": 3.0, "obj_confirm_s": 1.5, "similar": 0.8,
     "battle_range_m": 40.0, "crowd_units": 5, "churn_window_s": 10.0, "churn_limit": 3,
     "gas_drop": 0.15, "bar_window_s": 8.0, "bar_signal_s": 10.0, "titan_talk_s": 15.0, "titan_near_m": 60.0,
     "battle_start_s": 3.0, "score_start": 3, "score_hold": 2, "score_high": 5,
@@ -503,6 +503,8 @@ class Policy:
                 self._no_stage_t = now
             elif now - self._no_stage_t >= tn.no_stage_s:
                 self.area = None          # a stage the game gives no number (a battle): the last place is not true any more
+                if snap.get("mission_id") is None:
+                    self.objective = None     # nor is the task of that place
             if ch:
                 text = objective_text(snap, scr)
                 prev_text = self._mission_texts.get(prev)
@@ -515,6 +517,8 @@ class Policy:
                                                                "near": sorted(near_obs),
                                                                "distance_m": d if isinstance(d, (int, float)) else None})
                     bad.append("objective")
+            elif self.obj_t.value is not None and snap.get("mission_id") == self.obj_t.value:
+                self.objective = self._mission_texts.get(self.obj_t.value)
 
         # unit presence and squad
         if mem_ok:
@@ -654,7 +658,7 @@ class Policy:
             if self._hot_acc >= tn.battle_start_s:
                 high = self._hot_peak >= tn.score_high
                 self.battle = {"since": now, "confidence": "high" if high else "low", "peak": self._hot_peak,
-                               "signals": set(sig)}
+                               "signals": set(sig), "in_hub": self.battle_held == "hub"}
                 self._hot_acc, self._hot_peak, self._quiet_acc = 0.0, 0, 0.0
                 self._emit(out, "battle_started", now, {"confidence": self.battle["confidence"], "score": score,
                                                         "signals": sorted(sig), "area": self.area,
@@ -665,12 +669,14 @@ class Policy:
         b["signals"] |= set(sig)
         if score >= tn.score_high:
             b["confidence"] = "high"
-        if score >= tn.score_hold and direct:
+        # back in a hub after a battle somewhere else: that one is over, only a direct sign seen here could mean another
+        came_back = self.battle_held == "hub" and not b["in_hub"]
+        if score >= tn.score_hold and (bool(DIRECT & set(sig)) if came_back else direct):
             self._quiet_acc = 0.0
         else:
             self._quiet_acc += dt
-            if self._quiet_acc >= self.cfg["battle_end_seconds"]:
-                self._end_battle(now, out, "quiet")
+            if self._quiet_acc >= (tn.hub_end_s if came_back else self.cfg["battle_end_seconds"]):
+                self._end_battle(now, out, "hub" if came_back else "quiet")
 
     def _end_battle(self, now, out, reason):
         b, self.battle = self.battle, None
