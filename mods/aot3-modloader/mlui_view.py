@@ -291,6 +291,8 @@ def plugin_status(r):
             return tr("Loaded, no effect"), "warn", tr(mod["say"])
         if othermods is not None and r.get("wrong_fix"):
             return tr("Wrong file"), "bad", othermods.wrong_fix_line()
+        if r.get("self_off"):
+            return tr("Loaded, no effect"), "warn", r["self_off"]
         if othermods is not None and r.get("older"):
             return tr("For an older game version"), "warn", (othermods.older_line() + " " + overlap).strip()
         if overlap:

@@ -18,6 +18,7 @@ except ImportError:
     pass
 finally:
     sys.path.pop(0)
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -431,6 +432,24 @@ class OlderGameTests(unittest.TestCase):
         chip, tone, text = mlui_view.plugin_status(row)
         self.assertEqual((chip, tone), ("Wrong file", "bad"))
         self.assertIn("TitanShiftFix Nexus", text)
+
+    def test_a_titan_shift_that_switched_itself_off_says_what_to_do(self):
+        import mlui_view
+        off = b"12:00:01 Titan Shift 1.1.4\n12:00:01 this is not the game version the mod was made for (build 1 / 2, made for 3 / 4). The mod stays off, the game runs as always.\n"
+        for log, fix, later, part in ((None, False, 0, ""), (off, False, 0, "Get the file TitanShiftFix Nexus"), (off, True, 60, "directly in the plugins folder"),
+                                      (off, True, -60, ""), (off + b"12:00:27 keys F10 / F11\n", True, 60, "")):
+            g = self.game()
+            titan = g.put("plugins/TitanShift.asi", TITAN + OLD)
+            if fix:
+                g.put("plugins/TitanShift_UpdateFix Nexus.asi", FIX)
+            if log:
+                path = g.put("TitanShift/TitanShift.log", log)
+                os.utime(path, (time.time() + later,) * 2)
+            line = om.titan_shift_off(titan, g.dir)
+            self.assertEqual(bool(line), bool(part), (log, fix, later))
+            self.assertIn(part, line)
+        chip, tone, text = mlui_view.plugin_status(ModsTabTests.row(self, self_off="Do this.", older=True))
+        self.assertEqual((chip, tone, text), ("Loaded, no effect", "warn", "Do this."))
 
     @here
     def test_the_real_fix_files(self):

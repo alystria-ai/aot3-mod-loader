@@ -537,6 +537,27 @@ def wrong_fix_line():
     return tr("This file crashes the game when you transform, because it was made for another edition of Titan Shift. Replace it with the file TitanShiftFix Nexus from the same Nexus page.")
 
 
+def titan_shift_off(path, game):
+    """The line for a Titan Shift that switched itself off at the last start, "" when it did not. Its own log ends with that sentence: a Titan
+    Shift that runs writes on after it. A log from before the fix was put there says nothing about the fix."""
+    if (identify(path, game) or {}).get("id") != "titan-shift":
+        return ""
+    logs = [os.path.join(d, "TitanShift", "TitanShift.log") for d in (game, os.path.dirname(path), os.environ.get("LOCALAPPDATA") or game)]
+    logs = [p for p in logs if os.path.isfile(p)]
+    if not logs:
+        return ""
+    newest = max(logs, key=os.path.getmtime)
+    with open(newest, "rb") as f:
+        f.seek(max(0, os.path.getsize(newest) - 4096))
+        last = f.read().strip().rsplit(b"\n", 1)[-1]
+    if b"The mod stays off" not in last:
+        return ""
+    fix = present(game).get("titan-shift-fix")
+    if not fix:
+        return tr('Titan Shift switched itself off, because it was made for another game version. Get the file TitanShiftFix Nexus from the Nexus page of Fix For Shifts, put it in the plugins folder and restart the game.')
+    return tr('Titan Shift switched itself off, because the fix did not reach it. TitanShift.asi and the file of TitanShiftFix Nexus must both sit directly in the plugins folder. Then restart the game.') if os.path.getctime(fix["_path"]) < os.path.getmtime(newest) else ""
+
+
 def older_line():
     """The one plain line of a mod that only knows an older game version."""
     return tr("It was made for an older version of the game, so it may do nothing or crash the game. Look for an update on its Nexus page, or switch it off.")

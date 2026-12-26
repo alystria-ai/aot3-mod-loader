@@ -436,6 +436,7 @@ def add_known_notes(paths, rows):
         r.setdefault("moved", "")
         r.setdefault("older", False)
         r.setdefault("wrong_fix", False)
+        r.setdefault("self_off", "")
     if othermods is None or not paths.game:
         return
     try:
@@ -449,6 +450,7 @@ def add_known_notes(paths, rows):
             r["moved"] = othermods.moved_line(paths.game, r["rel"])
             r["older"] = othermods.made_for_older(r["path"], paths.game)
             r["wrong_fix"] = othermods.wrong_fix(r["path"], paths.game)
+            r["self_off"] = othermods.titan_shift_off(r["path"], paths.game)
     except Exception:       # the notes are a help, never a reason for the tab to fail
         pass
 
