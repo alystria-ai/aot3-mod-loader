@@ -254,6 +254,9 @@ class ConsoleTests(Tmp):
         self.assertEqual(con.level_of("Traceback (most recent call last):"), "error")
         self.assertEqual(con.level_of("[debug] poll took 3 ms"), "debug")
         self.assertEqual(con.level_of("supervisor up pid 1"), "info")
+        for fine in ("crash dumps on (small), written to aot3mods\\crashdumps", "Poll failed with 0x8007001e while the game is in the background, answered ok",
+                     "not loaded: plugins\\aot3_hook.dll (early), switched off in load_order.txt"):
+            self.assertEqual(con.level_of(fine), "info", fine)
 
     def test_time_is_split_off_in_the_three_formats_of_our_logs(self):
         self.assertEqual(con.split_time("12:01:02.345 AOT3 Mod Loader v1 loaded"), ("12:01:02", "AOT3 Mod Loader v1 loaded"))
