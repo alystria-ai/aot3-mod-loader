@@ -681,6 +681,19 @@ def _layout(game, root, name):
     return moves
 
 
+def _layout_in_plugins(game, root, name):
+    """The same for a folder inside plugins. Plugins keep their own data in such folders, so only a zip with a plugins folder of its own counts,
+    or the file of a mod that is known to belong into plugins."""
+    if os.path.isdir(os.path.join(root, "plugins")):
+        return _layout(game, root, name)
+    moves = []
+    for n in sorted(os.listdir(root)):
+        path = os.path.join(root, n)
+        if n.lower().endswith((".asi", ".dll")) and os.path.isfile(path) and ((identify(path, game) or {}).get("where") or ("",))[0] == "plugins":
+            moves.append((path, os.path.join(game, "plugins", n)))
+    return moves
+
+
 def tidy_plan(game, now=None):
     """The folders inside the game folder that hold a mod laid out for the game folder, and where their files would go:
     {"folders": [{"name", "root", "moves", "skipped"}], "lines": []}. Nothing is changed."""
@@ -689,11 +702,13 @@ def tidy_plan(game, now=None):
     if not game or not os.path.isdir(game):
         return out
     try:
-        names = sorted(os.listdir(game))
+        tops = [(n, os.path.join(game, n), _layout) for n in sorted(os.listdir(game))]
     except OSError:
         return out
-    for name in names:
-        top = os.path.join(game, name)
+    plugins = os.path.join(game, "plugins")
+    if os.path.isdir(plugins):          # a zip folder put into plugins: nothing loads what is below it
+        tops += [(n, os.path.join(plugins, n), _layout_in_plugins) for n in sorted(os.listdir(plugins)) if n.lower() != "dinput8"]
+    for name, top, layout in tops:
         if name.lower() in RESERVED_DIRS or name.startswith(".") or not os.path.isdir(top) or os.path.isfile(os.path.join(top, "AOT3.exe")):
             continue
         if now - _newest(top) < QUIET_S:
@@ -706,7 +721,7 @@ def tidy_plan(game, now=None):
         for root in candidates:
             if os.path.basename(root).lower() in RESERVED_DIRS and root != top:
                 continue
-            moves = _layout(game, root, name)
+            moves = layout(game, root, name)
             if not moves:
                 continue
             free = [(s, d) for s, d in moves if not os.path.lexists(d)]

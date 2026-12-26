@@ -332,6 +332,17 @@ class TidyTests(unittest.TestCase):
         self.assertEqual(g.get("AoT3FirstPerson.ini"), b"[k]")
         self.assertTrue(g.exists("First Person Mod/readme.txt"))
 
+    def test_a_zip_folder_inside_plugins_is_moved_and_the_data_of_a_plugin_stays(self):
+        g = self.game()
+        g.put("plugins/TitanShiftFix/plugins/TitanShift_UpdateFix Nexus.asi", FIX)
+        g.put("plugins/Titan/TitanShift.asi", TITAN)
+        for own in ("plugins/dinput8/THAI/dinput8.dll", "plugins/Unknown/helper.dll", "plugins/Unknown/data.ini"):
+            g.put(own, b"MZ own")
+        om.tidy(g.dir, now=self.LATER)
+        for name in ("plugins/TitanShift_UpdateFix Nexus.asi", "plugins/TitanShift.asi", "plugins/dinput8/THAI/dinput8.dll", "plugins/Unknown/helper.dll", "plugins/Unknown/data.ini"):
+            self.assertTrue(g.exists(name), name)
+        self.assertIn("titan-shift-fix", om.present(g.dir))
+
     def test_a_journal_lets_the_player_undo_and_names_where_a_file_came_from(self):
         g = self.game()
         g.put("Mod/plugins/StreamingBudget.dll", STREAMING)

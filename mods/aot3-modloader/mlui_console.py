@@ -23,8 +23,8 @@ _WARN = re.compile(r"\b(warn|warning|warnings|not loaded|skipped|refused|left do
                    r"did not|not found|needs attention|stale)\b", re.I)
 _DEBUG = re.compile(r"\b(debug|dbg|trace)\b|^\s*\[debug\]", re.I)
 _ZERO = re.compile(r"\b0 (failed|errors?|problems?)\b", re.I)
-# lines that say all is well with a word that sounds bad: the crash dump setting, a quiet answer in the background, a mod the player switched off
-_FINE = re.compile(r"^\s*crash dumps on\b|, answered ok\s*$|, switched off in load_order\.txt\s*$", re.I)
+# lines that say all is well with a word that sounds bad: the crash dump setting, a quiet answer in the background, a mod the player switched off, a talk that was not refused
+_FINE = re.compile(r"^\s*crash dumps on\b|, answered ok\s*$|, switched off in load_order\.txt\s*$|\brefused (?:False|0)\b", re.I)
 _TAG = re.compile(r"\b(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\b[:\]]?")
 _TIME = re.compile(r"^\s*(?:\d{4}-\d{2}-\d{2}[ T])?(\d{2}:\d{2}:\d{2})(?:[.,]\d+)?\s*")
 

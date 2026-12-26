@@ -492,6 +492,10 @@ def overview(game, game_exe, dinput8_kind, status, plugins, parts, cards, game_r
     for r in wrong:                # it loads fine and crashes the game later (the wrong Fix For Shifts file)
         problems.append({"title": "%s: %s" % (mod_title(r), tr("Wrong file")), "tone": "bad", "text": othermods.wrong_fix_line(), "fix": "",
                          "button": (tr("Show it on the Mods tab"), "tab:Mods")})
+    for r in loaded:
+        if r.get("self_off") and r["enabled"] and r not in failed:
+            problems.append({"title": "%s: %s" % (mod_title(r), tr("Loaded, no effect")), "tone": "warn", "text": r["self_off"], "fix": "",
+                             "button": (tr("Show it on the Mods tab"), "tab:Mods")})
     if failed:
         checks.append((N_("Plugins"), "bad", tr("%d loaded, %d failed.") % (len(loaded), len(failed))))
     elif skipped:

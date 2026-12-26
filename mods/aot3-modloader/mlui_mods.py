@@ -419,6 +419,8 @@ def plugin_rows(paths, asi=True):
                 row["ran"] = runs_text(p["mode"], p.get("mode_source", ""), bool(p.get("chained")))
         rows.append(row)
     for key, p in last.items():
+        if p.get("state") != "loaded":
+            continue                     # it was never in the game, so nothing is missing
         rows.append({"rel": p.get("file"), "name": p.get("file", "").rsplit("\\", 1)[-1], "kind": p.get("kind"),
                      "kind_text": tr(KIND_TEXT.get(p.get("kind"), p.get("kind"))), "state": "gone", "enabled": False, "error": 0,
                      "reason": "", "note": "loaded at the last game start, the file is gone now", "init": False, "position": None,
