@@ -237,6 +237,28 @@ class EngineTests(unittest.TestCase):
         self.tick()
         self.assertEqual(self.rec.names(), [("type", "down"), ("type", "down")])
 
+    def test_a_key_and_the_same_key_with_shift_never_fire_together(self):
+        shift = sorted(K.MOD_VKS["Shift"])[0]
+        for first, second in (("F6", shift), (shift, "F6")):          # which of the two is let go first
+            with self.subTest(released_first=first):
+                self.rec.events.clear()
+                self.keys.release("F6", shift)
+                self.go(R("type", "F6"), R("group", "Shift+F6"))
+                self.keys.press(shift)
+                self.tick()
+                self.keys.press("F6")
+                self.tick()
+                self.tick()
+                self.keys.release(first)
+                self.tick()
+                self.tick()
+                self.keys.release(second)
+                self.tick()
+                self.assertEqual(self.rec.names(), [("group", "down")])
+                self.keys.press("F6")
+                self.tick()
+                self.assertEqual(self.rec.names(), [("group", "down"), ("type", "down")])
+
     def test_changing_the_binding_of_a_held_action_ends_the_hold(self):
         self.go(R("voice", "F7", kind="hold"))
         self.keys.press("F7")
