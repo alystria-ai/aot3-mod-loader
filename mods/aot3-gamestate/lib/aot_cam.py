@@ -25,6 +25,7 @@ walking direction. So the camera alone is not "where the player faces" there, se
 import bisect
 import math
 import struct
+import time
 
 import numpy as np
 
@@ -85,13 +86,17 @@ def find_in_buffer(buf, base, player_cm):
     return out
 
 
-def scan(read, regions, player_cm, limit=400, stop=None, runs=None, stats=None):
+REST_EVERY_S = 0.005    # a scan that rests works at least this long before each sleep
+
+
+def scan(read, regions, player_cm, limit=400, stop=None, runs=None, stats=None, rest=0.0):
     """read(addr, size) -> bytes or None, regions [(base, size)]. Returns up to `limit` eye row addresses.
     player_cm is a position or a function returning the position now (the scan takes about a minute, the player may walk);
     it may return None, then that chunk is skipped. stop() returning True ends the scan early.
     runs(addr, size) -> [(offset, length)] of the pages of the chunk that are resident, or None when that is not known: only those
     runs are read (a read of a page that is not resident pages it back into the game). A camera record is written every frame, so
     it is always resident. stats (a dict) gets "bytes" read and "skipped_bytes" left out for that reason.
+    rest: sleep this many times as long as the work took, for a scan beside a game that is played.
     A game's memory is resident in tens of thousands of short runs, so runs are put together until a block is full and filtered at once:
     the filter costs the same for 4 KB as for 100."""
     found, me = [], None
@@ -106,10 +111,15 @@ def scan(read, regions, player_cm, limit=400, stop=None, runs=None, stats=None):
         offs.clear()
         addrs.clear()
         return 0
+    worked = time.perf_counter()
     for base, size in regions:
         for p in range(0, size, CHUNK):
             if stop is not None and stop():
                 return found
+            took = time.perf_counter() - worked
+            if rest and took >= REST_EVERY_S:       # most regions are a few KB, a sleep for each would take far too long
+                time.sleep(took * rest)
+                worked = time.perf_counter()
             now = player_cm() if callable(player_cm) else player_cm
             if now is None:
                 continue
