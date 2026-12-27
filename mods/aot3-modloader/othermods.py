@@ -706,8 +706,9 @@ def tidy_plan(game, now=None):
     except OSError:
         return out
     plugins = os.path.join(game, "plugins")
-    if os.path.isdir(plugins):          # a zip folder put into plugins: nothing loads what is below it
-        tops += [(n, os.path.join(plugins, n), _layout_in_plugins) for n in sorted(os.listdir(plugins)) if n.lower() != "dinput8"]
+    if os.path.isdir(plugins):          # a zip folder put into plugins: nothing loads what is below it, but for the folders of LOADED_PLACES
+        loads = {place[1] for place, _ext in LOADED_PLACES if place[0] == "plugins" and len(place) == 2}
+        tops += [(n, os.path.join(plugins, n), _layout_in_plugins) for n in sorted(os.listdir(plugins)) if n.lower() not in loads]
     for name, top, layout in tops:
         if name.lower() in RESERVED_DIRS or name.startswith(".") or not os.path.isdir(top) or os.path.isfile(os.path.join(top, "AOT3.exe")):
             continue

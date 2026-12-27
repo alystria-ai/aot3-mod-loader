@@ -342,6 +342,10 @@ class TidyTests(unittest.TestCase):
         for name in ("plugins/TitanShift_UpdateFix Nexus.asi", "plugins/TitanShift.asi", "plugins/dinput8/THAI/dinput8.dll", "plugins/Unknown/helper.dll", "plugins/Unknown/data.ini"):
             self.assertTrue(g.exists(name), name)
         self.assertIn("titan-shift-fix", om.present(g.dir))
+        g = self.game()
+        g.put("plugins/asi/TitanShift.asi", TITAN)       # Mod Loader loads this folder, and Liberio Mode puts .asi files there
+        om.tidy(g.dir, now=self.LATER)
+        self.assertTrue(g.exists("plugins/asi/TitanShift.asi"))
 
     def test_a_journal_lets_the_player_undo_and_names_where_a_file_came_from(self):
         g = self.game()
