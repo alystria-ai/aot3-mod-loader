@@ -130,6 +130,12 @@ class RepairTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256(f.read()).hexdigest(), om.STUTTER_PINNED[0])
         self.assertTrue(om.identify(found[0])["patches"])
 
+    def test_reshade_named_dinput8_becomes_dxgi_beside_its_settings(self):
+        reshade = fake(b"ReShadeVersion\0crosire's ReShade version")
+        g = self.game(reshade)
+        om.repair(g.dir)
+        self.assertEqual((g.get("dxgi.dll"), g.get("dinput8.dll"), loaded(g)), (reshade, LOADER, []))
+
     def test_old_hook_is_parked(self):
         g = self.game(OLD_HOOK)
         om.repair(g.dir)
