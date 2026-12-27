@@ -502,12 +502,17 @@ static void WriteStatus() {
     s += g_plugins.empty() ? "]\n}\n" : "\n ]\n}\n";
     std::wstring path = std::wstring(g_gameDir) + L"aot3_modloader.status.json";
     std::wstring tmp = path + L".part";
-    HANDLE f = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
-    if (f == INVALID_HANDLE_VALUE) return;
-    DWORD put = 0;
-    BOOL ok = WriteFile(f, s.data(), (DWORD)s.size(), &put, NULL);
-    CloseHandle(f);
-    if (ok) MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
+    // A reader or a virus scanner may hold either file for a moment. Up to 200 ms, else the Mods tab keeps showing the old state.
+    for (int tries = 0; tries < 10; tries++) {
+        if (tries) Sleep(20);
+        HANDLE f = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+        if (f == INVALID_HANDLE_VALUE) continue;
+        DWORD put = 0;
+        BOOL ok = WriteFile(f, s.data(), (DWORD)s.size(), &put, NULL);
+        CloseHandle(f);
+        if (ok && MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) return;
+    }
+    Log("the status file could not be written, error %lu", GetLastError());
 }
 
 // Foreign dinput8.dll files that run early: Fwd_DirectInput8Create calls them in this order. Filled in DllMain only, so the game's
