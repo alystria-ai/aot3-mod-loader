@@ -330,7 +330,7 @@ class WithTheRealLoaderTests(unittest.TestCase):
         self.assertIn("started the mods", text)
 
 
-@needs_studio
+@unittest.skipUnless(os.path.exists(VCVARS), "Visual Studio 2022 Community is not installed")
 class BuildTests(unittest.TestCase):
     def test_the_source_builds_and_the_dll_depends_on_kernel32_only(self):
         tmp = scratch(self)
