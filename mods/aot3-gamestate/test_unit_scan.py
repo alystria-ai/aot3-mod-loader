@@ -1184,6 +1184,14 @@ class EarlyQuickScanTests(SpotBase):
         self.assertFalse(ag.rescan(object(), 7, "cap"))
         self.assertEqual(ag.units["addrs"], [])
 
+    def test_a_whole_scan_of_a_running_level_rests_between_chunks_and_a_quick_one_does_not(self):
+        self.born(0x60001000, 10)
+        with mock.patch.object(aot_mem, "REST_MIN_S", 1e-9):
+            for mode, rests in (("quick", False), ("full", True)):
+                with mock.patch.object(aot_mem, "time", mock.Mock(wraps=time)) as clock:
+                    ag.rescan(object(), 7, mode)
+                self.assertEqual((clock.sleep.called, len(ag.units["addrs"])), (rests, 10), mode)
+
     def test_the_scan_line_tells_where_the_first_copy_lay_and_how_many_copies_were_no_units(self):
         self.born(0x60001000, 10)
         stray = 0x20002000

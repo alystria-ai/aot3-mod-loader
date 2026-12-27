@@ -147,6 +147,7 @@ RESIDENT_ONLY = True      # a scan reads only the pages that are in the game's w
 #                           touched holds no vtable. Switches itself off for the process when Windows cannot answer
 # The scan workers keep the priority of the other threads: a scan thread below them holds the GIL while Windows keeps it off the CPU on a
 # busy PC, and every other thread of the part (the HTTP answer of /state too) waits for it, 2 to 4 s per stall in the load test
+REST_MIN_S, REST_MAX_S = 0.005, 0.1    # a scan that rests sleeps at least and at most this long at once
 NEAR_BYTES = 64 * 2**20   # a "near" scan reads this far from the last pool's addresses (each way). 32 MB caught 1 load in 6
 NEAR_EXTRA_BYTES = 16 * 2**20   # ... and this far from the spots older pools stood at (one chunk, a pool that comes back to the same place)
 CAP_BYTES = 1536 * 2**20  # a capped scan reads at most this much of its plan (nearest chunks first): L23 found every far pool in the first 1.1 GB
@@ -234,7 +235,7 @@ def resident_runs_or_none(h, addr, size):
     return runs
 
 
-def _scan_chunks(h, vt, jobs, found, lock, stop=None, enough=None, tally=None, resident=False, cancel=None, prog=None):
+def _scan_chunks(h, vt, jobs, found, lock, stop=None, enough=None, tally=None, resident=False, cancel=None, prog=None, rest=0.0):
     """One worker of find_vt_instances: take (address, size) jobs, read each into one reused buffer and note every 8 byte aligned
     copy of vt. A range that cannot be read whole is read again in 1 MB pieces, as before. stop is an Event: when set the worker
     leaves its queue. cancel is another Event of the caller: when set the scan is dropped (no job is started any more, what was found
@@ -242,14 +243,14 @@ def _scan_chunks(h, vt, jobs, found, lock, stop=None, enough=None, tally=None, r
     found (chunk count and bytes read at that moment), the live round reads it from the log to see how far into the plan a pool lay.
     enough(found so far, sorted) is asked after each chunk with new hits and sets stop when it says True.
     resident: read only the runs of pages that are in the working set of the process (memscan.resident_runs), the rest of the chunk
-    is not touched at all. tally gets the bytes read, the bytes left unread for that reason, the time asking Windows and the jobs done."""
+    is not touched at all. rest: after each chunk sleep this many times as long as the chunk took. tally gets the bytes read, the bytes left unread for that reason, the time asking Windows and the jobs done."""
     buf = np.empty(SCAN_CHUNK, np.uint8)
     ptr = buf.ctypes.data
     want = np.uint64(vt)
     nbytes = done = failed = skipped = 0
-    ws_s = 0.0
+    ws_s = owed = 0.0
     while not ((stop is not None and stop.is_set()) or (cancel is not None and cancel.is_set())):
-        before_bytes = nbytes
+        before_bytes, t_job = nbytes, time.perf_counter()
         try:
             at, size = jobs.pop()
         except IndexError:
@@ -308,6 +309,10 @@ def _scan_chunks(h, vt, jobs, found, lock, stop=None, enough=None, tally=None, r
                     found += mine
                     if enough is not None and stop is not None and enough(sorted(found)):
                         stop.set()
+        owed += rest * (time.perf_counter() - t_job)
+        if owed >= REST_MIN_S:          # most regions are a few KB, a sleep for each would take far longer than what is owed
+            time.sleep(min(owed, REST_MAX_S))
+            owed = 0.0
     if tally is not None:
         with lock:
             tally["bytes"] = tally.get("bytes", 0) + nbytes
@@ -318,7 +323,7 @@ def _scan_chunks(h, vt, jobs, found, lock, stop=None, enough=None, tally=None, r
 
 
 def find_vt_instances(h, vt, workers=None, hints=(), hint_sizes=(), near=None, enough=None, stats=None,
-                      extra_hints=(), extra_near=None, cap_bytes=None, cache=None, cache_age=0.0, resident=None, cancel=None):
+                      extra_hints=(), extra_near=None, cap_bytes=None, cache=None, cache_age=0.0, resident=None, cancel=None, rest=0.0):
     """Every 8 byte aligned copy of the 64 bit value vt in the process's private writable memory, in address order. The unit pool
     scan of Game State (a unit starts with its vtable). Several threads share the work: this is the wait after a level load,
     names only come back once the scan has seen the new units.
@@ -336,6 +341,7 @@ def find_vt_instances(h, vt, workers=None, hints=(), hint_sizes=(), near=None, e
     resident: True reads only resident pages, False reads everything, None follows RESIDENT_ONLY.
     cancel: an Event of the caller. When it is set the workers take no further chunk (a read in progress ends first) and the call returns
     what was found so far with stats["cancelled"] True: such a scan is NOT a result, the caller drops it (a load made it useless).
+    rest: every worker sleeps this many times as long as each chunk took, for a scan that nobody waits for beside a game that is played.
     stats also has first_hit_chunks and first_hit_mb: how many chunks of the plan, and how many MB, the scan had done when the first copy
     was found (None when it found none)."""
     import threading
@@ -372,7 +378,7 @@ def find_vt_instances(h, vt, workers=None, hints=(), hint_sizes=(), near=None, e
 
     def work():
         try:
-            _scan_chunks(h, vt, jobs, found, lock, stop, enough, tally, only_resident, cancel, prog)
+            _scan_chunks(h, vt, jobs, found, lock, stop, enough, tally, only_resident, cancel, prog, rest)
         except Exception as exc:    # a half scan must not pass as a whole one
             errors.append(exc)
             stop.set()
