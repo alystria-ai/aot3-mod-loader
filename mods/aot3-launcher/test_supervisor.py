@@ -484,7 +484,7 @@ POLITE = ("import atexit, time\n"
 # a part that swallows the interrupt and carries on: it never quits, only the timeout ends it
 HUNG = "import time\nwhile True:\n    try:\n        time.sleep(0.2)\n    except KeyboardInterrupt:\n        pass\n"
 TKPART = ("import tkinter as tk\n"
-          "root = tk.Tk()\nroot.withdraw()\n"
+          "root = tk.Tk()\nroot.withdraw()\nroot.after(0, lambda: open('tk.running', 'w').close())\n"
           "try:\n    root.mainloop()\nfinally:\n    open('tk.finally', 'w').write('finally')\n")
 
 
@@ -590,7 +590,9 @@ class QuitPathTests(Base):
     def test_a_part_with_a_window_loop_quits_by_ending_the_tk_main_loop(self):
         self.script("tkpart.py", TKPART)
         proc = self.spawn_one("tkpart.py")
-        time.sleep(2.0)
+        end = time.time() + 30
+        while not self.marker("tk.running") and proc.poll() is None and time.time() < end:
+            time.sleep(0.05)
         self.assertIsNone(proc.poll(), "the window program ended by itself")
         comp.ask_to_quit(proc)
         self.assertEqual(proc.wait(timeout=10), 0)
