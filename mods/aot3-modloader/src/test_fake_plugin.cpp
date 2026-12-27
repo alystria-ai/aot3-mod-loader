@@ -14,6 +14,7 @@
 //   /DFAKE_CRASH_INIT   AOT3Plugin_Init crashes
 //   /DFAKE_THROW_INIT   AOT3Plugin_Init throws a C++ exception it does not catch itself
 //   /DFAKE_SLOW_INIT    AOT3Plugin_Init takes 1.5 s and logs init-done at its end
+//   /DFAKE_GFX          an ordinary plugin that needs dxgi.dll, like an overlay or a frame counter
 //   default             an ordinary plugin with AOT3Plugin_Init
 // The proxies also log "reserved-null" or "reserved-set" from DllMain: what Windows passed as lpReserved (the loader loads them
 // dynamically, so it is NULL, which is why a mod that patches only when it is not NULL, like Nexus mod 17, cannot work).
@@ -24,6 +25,12 @@
 #include <stdio.h>
 
 static HMODULE g_mod = NULL;
+
+#ifdef FAKE_GFX
+#include <dxgi.h>
+#pragma comment(lib, "dxgi.lib")
+extern "C" __declspec(dllexport) void* g_needsDxgi = (void*)&CreateDXGIFactory1;
+#endif
 
 static void Event(const char* what) {
     char dir[MAX_PATH], self[MAX_PATH], path[MAX_PATH + 16];
