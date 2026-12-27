@@ -16,12 +16,13 @@ import tempfile
 import time
 import unittest
 
-CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "aot3-test-builds")
+LANE = bool(os.environ.get("TEST_LANE"))        # a test machine without a compiler: the kept programs come with the checkout
+CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "test-builds") if LANE else os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "aot3-test-builds")
 SOURCES = (".cpp", ".c", ".h", ".inc", ".def")
 KEEP_DAYS = 14
 VCVARS = r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
 NO_WINDOW = 0x08000000
-needs_studio = unittest.skipUnless(os.path.exists(VCVARS), "Visual Studio 2022 Community is not installed")
+needs_studio = unittest.skipUnless(LANE or os.path.exists(VCVARS), "Visual Studio 2022 Community is not installed")
 
 
 def _files(top):
@@ -52,6 +53,8 @@ def build(bat, *folders):
         shutil.copytree(kept, top, dirs_exist_ok=True)
         os.utime(kept)
         return subprocess.CompletedProcess([bat], 0, "from " + kept, "")
+    if LANE:
+        raise unittest.SkipTest("the C++ test program is not built yet")
     before = set(_files(top))
     done = subprocess.run(["cmd", "/c", bat], cwd=top, creationflags=NO_WINDOW, capture_output=True, text=True, timeout=600)
     made = [p for p in _files(top) if p not in before and p.lower().endswith((".exe", ".dll", ".lib", ".bin"))]

@@ -166,11 +166,13 @@ class RuntimeTests(Base):
         self.assertEqual(proc.wait(timeout=30), 0)
         return json.loads(open(os.path.join(self.work, "prio.txt")).read())
 
+    @unittest.skipIf(os.environ.get("TEST_LANE"), "that machine holds every process at idle priority")
     def test_a_part_starts_at_normal_priority_and_goes_below_once_it_is_up_so_the_game_wins_when_the_cpu_is_short(self):
         self.assertEqual(self.priority_of({}), [0x20, 0x4000, 0x4000])          # NORMAL_PRIORITY_CLASS, then BELOW_NORMAL_PRIORITY_CLASS
         self.assertEqual(comp.part_priority_flags({}), comp.BELOW_NORMAL_PRIORITY_CLASS)
 
     @needs_ai
+    @unittest.skipIf(os.environ.get("TEST_LANE"), "that machine holds every process at idle priority")
     def test_the_voice_server_keeps_the_normal_priority_it_plays_audio_itself(self):
         self.assertEqual(self.priority_of({"priority": "normal"}), [0x20] * 3)      # NORMAL_PRIORITY_CLASS
         self.assertEqual(comp.parts()["tts"].get("priority"), "normal")
@@ -663,6 +665,8 @@ class RealPartsQuitTests(Base):
     SHIFT = 20000
 
     def live_stack_running(self):
+        if os.environ.get("TEST_LANE"):             # that machine refuses every connection of a test to a live port
+            return False
         for port in comp.KNOWN_PORTS:
             probe = socket.socket()
             try:

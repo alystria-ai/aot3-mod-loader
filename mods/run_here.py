@@ -24,7 +24,7 @@ def walk(suite):
         elif isinstance(t, unittest.loader._FailedTest) or getattr(type(t), "_aot3_here", False) or getattr(getattr(type(t), t._testMethodName), "_aot3_here", False):
             yield t
 sys.argv = [path]
-result = unittest.TextTestRunner(verbosity=1).run(unittest.TestSuite(walk(unittest.defaultTestLoader.loadTestsFromName(name))))
+result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(walk(unittest.defaultTestLoader.loadTestsFromName(name))))
 sys.exit(not result.wasSuccessful())
 '''
 
@@ -52,6 +52,7 @@ class MarkedTests(unittest.TestCase):
                                       creationflags=0x08000000, timeout=600)
                 self.assertEqual(done.returncode, 0, done.stderr[-4000:])
                 self.assertNotIn("Ran 0 tests", done.stderr)
+                sys.stderr.writelines(line + "\n" for line in done.stderr.splitlines() if " ... skipped " in line)
 
 
 if __name__ == "__main__":
