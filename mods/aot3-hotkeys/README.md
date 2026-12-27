@@ -67,6 +67,7 @@ Each action:
 |---|---|---|
 | `id` | yes | Letters, numbers, underscore, dot, hyphen, up to 64 characters. Unique in the mod. |
 | `label` | yes | What the player reads (up to 80 characters). |
+| `label_i18n` | no | The label in other menu languages, such as `{"de": "Notizen zeigen", "ja": "メモを表示"}`. The Hotkeys row of the in game menu shows it. |
 | `help` | no | One sentence under the label. |
 | `kind` | yes | `press` (a tap) or `hold`. |
 | `url` | yes | Where events go. Must be `http://127.0.0.1:<port>/...`, never `localhost` and never this service. |

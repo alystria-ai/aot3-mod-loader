@@ -41,6 +41,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import hotkey_keys as K  # noqa: E402
+import hotkeys_strings  # noqa: E402
+from aot3_ui_language import CODES, localized  # noqa: E402
 from hotkeys_strings import MANY, tr  # noqa: E402
 
 DEFAULT_PORT = 8802
@@ -53,7 +55,7 @@ MOD_RX = re.compile(r"[a-z0-9][a-z0-9_-]{0,39}")
 ID_RX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")
 CONTROL_RX = re.compile(r"[\x00-\x1f\x7f]")
 DECL_TOP = {"mod", "title", "version", "description", "actions"}
-DECL_ACTION = {"id", "label", "help", "default", "kind", "url", "pad"}
+DECL_ACTION = {"id", "label", "label_i18n", "help", "default", "kind", "url", "pad"}
 KINDS = ("press", "hold")
 DEVICES = ("key", "pad")
 DEVICE_WORD = {"key": "key", "pad": "button"}
@@ -191,6 +193,9 @@ def validate_decl(doc, rules, own_port=None):
                 warns.append("%s: the default %s \"%s\" was dropped. %s" % (where, DEVICE_WORD[dev], one_line(str(raw), 40), exc.message))
             except TypeError:
                 warns.append("%s: \"%s\" must be text." % (where, field))
+        names = a.get("label_i18n")
+        if isinstance(names, dict):
+            entry["label_i18n"] = {k: one_line(v, 80) for k, v in names.items() if k in CODES and isinstance(v, str)}
         clean.append(entry)
     if errors:
         return None, errors, warns
@@ -825,7 +830,7 @@ class App:
 
     def summary_text(self):
         self.sync()
-        lines = []
+        lines, code = [], hotkeys_strings.language()
         for k in sorted(self.registry.mods):
             m = self.registry.mods[k]
             for a in m["actions"]:
@@ -834,7 +839,7 @@ class App:
                     b = self.resolved.get((k, a["id"], dev), {}).get("binding")
                     if b:
                         parts.append(word % b)
-                lines.append("%s (%s): %s" % (a["label"], m["title"], ", ".join(parts) if parts else tr("no key set")))
+                lines.append("%s (%s): %s" % (localized(a, code)["label"], m["title"], ", ".join(parts) if parts else tr("no key set")))
         head, mods = tr(MANY), len(self.registry.mods)
         if head == MANY:            # English has a form for one, the other languages are worded so that they need none
             head = head.replace("actions", "action" if len(lines) == 1 else "actions").replace("mods", "mod" if mods == 1 else "mods")

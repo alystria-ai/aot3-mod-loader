@@ -678,7 +678,7 @@ class FlowTests(Env):
 class HttpTests(Env):
     def setUp(self):
         super().setUp()
-        self.declare("demo", decl("demo", [act("talk", "F6", pad="Back+X", label="Talk by text"), act("voice", "F7", kind="hold", label="Talk by voice")]))
+        self.declare("demo", decl("demo", [dict(act("talk", "F6", pad="Back+X", label="Talk by text"), label_i18n={"ja": "文字で話す"}), act("voice", "F7", kind="hold", label="Talk by voice")]))
         self.app = self.make_app()
         self.port = self.serve(self.app)
 
@@ -784,6 +784,7 @@ class HttpTests(Env):
         self.assertIn("Talk by voice (Demo): keyboard F7", text)
         with mock.patch("hotkeys_strings.language", return_value="ja"):
             self.assertIn("アクション2件、MOD 1件", self.app.summary_text())
+            self.assertIn("文字で話す (Demo)", self.app.summary_text())
         self.assertNotIn(self.app.token, text)             # the summary never gives the session token away
         st, d, _ = self.req("POST", "/open", token=False)
         self.assertEqual((st, d["ok"]), (200, True))
