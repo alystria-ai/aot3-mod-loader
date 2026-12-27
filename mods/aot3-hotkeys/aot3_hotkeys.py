@@ -41,6 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import hotkey_keys as K  # noqa: E402
+from hotkeys_strings import MANY, tr  # noqa: E402
 
 DEFAULT_PORT = 8802
 BODY_LIMIT = 128 * 1024
@@ -829,13 +830,15 @@ class App:
             m = self.registry.mods[k]
             for a in m["actions"]:
                 parts = []
-                for dev, word in (("key", "keyboard"), ("pad", "controller")):
+                for dev, word in (("key", tr("keyboard %s")), ("pad", tr("controller %s"))):
                     b = self.resolved.get((k, a["id"], dev), {}).get("binding")
                     if b:
-                        parts.append("%s %s" % (word, b))
-                lines.append("%s (%s): %s" % (a["label"], m["title"], ", ".join(parts) if parts else "no key set"))
-        head = "%d action%s from %d mod%s. Press Open below to change them." % (
-            len(lines), "" if len(lines) == 1 else "s", len(self.registry.mods), "" if len(self.registry.mods) == 1 else "s")
+                        parts.append(word % b)
+                lines.append("%s (%s): %s" % (a["label"], m["title"], ", ".join(parts) if parts else tr("no key set")))
+        head, mods = tr(MANY), len(self.registry.mods)
+        if head == MANY:            # English has a form for one, the other languages are worded so that they need none
+            head = head.replace("actions", "action" if len(lines) == 1 else "actions").replace("mods", "mod" if mods == 1 else "mods")
+        head = head % (len(lines), mods)
         return head + ("\n" + "\n".join(lines) if lines else "")
 
     def rules_listing(self):

@@ -782,6 +782,8 @@ class HttpTests(Env):
         self.assertIn("2 actions from 1 mod", text)
         self.assertIn("Talk by text (Demo): keyboard F6, controller Back+X", text)
         self.assertIn("Talk by voice (Demo): keyboard F7", text)
+        with mock.patch("hotkeys_strings.language", return_value="ja"):
+            self.assertIn("アクション2件、MOD 1件", self.app.summary_text())
         self.assertNotIn(self.app.token, text)             # the summary never gives the session token away
         st, d, _ = self.req("POST", "/open", token=False)
         self.assertEqual((st, d["ok"]), (200, True))
