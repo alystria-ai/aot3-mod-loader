@@ -38,7 +38,7 @@ FAKES = {"early": "/DFAKE_EARLY", "proxy": "/DFAKE_PROXY", "plain": "", "fail": 
          "proxy_pass": "/DFAKE_PROXY /DFAKE_PROXY_PASS", "proxy_bare": "/DFAKE_PROXY /DFAKE_PROXY_BARE",
          "proxy_crash": "/DFAKE_PROXY /DFAKE_PROXY_CRASH", "crash_main": "/DFAKE_CRASH_MAIN", "crash_init": "/DFAKE_CRASH_INIT",
          "early_crash": "/DFAKE_EARLY /DFAKE_CRASH_MAIN",
-         "throw_init": "/DFAKE_THROW_INIT", "slow_init": "/DFAKE_SLOW_INIT",
+         "throw_init": "/DFAKE_THROW_INIT", "slow_init": "/DFAKE_SLOW_INIT", "gfx": "/DFAKE_GFX",
          "patchproxy": "/DFAKE_PROXY /DFAKE_PATCHPROXY", "patchproxy_other": "/DFAKE_PROXY /DFAKE_PATCHPROXY /DFAKE_OTHER_BUILD"}
 
 sys.path.insert(0, os.path.dirname(HERE))
@@ -771,6 +771,10 @@ class LoaderTests(unittest.TestCase):
         self.assertLess(mine.index("init-done"), mine.index("di"), mine)
 
     # ---------------------------------------------------------------- the loader alone is a plain dinput8.dll
+    def test_a_plugin_that_needs_dxgi_gets_the_one_beside_the_game(self):
+        g = self.game({"plugins\\overlay.dll": self.fakes["gfx"], "dxgi.dll": os.path.join(os.environ["SystemRoot"], "System32", "dxgi.dll")})
+        self.assertTrue(self.run_game(g, "dxgi.dll")[0]["loaded:dxgi.dll"])
+
     def test_the_loader_alone_only_forwards_directinput(self):
         g = self.game({}, ini=None)
         shutil.rmtree(os.path.join(g, "plugins"))

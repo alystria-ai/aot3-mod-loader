@@ -973,6 +973,10 @@ class ResidentScanTests(unittest.TestCase):
         reads.clear()
         aot_cam.scan(read, [(0x10000, 0x10000)], (0.0, 0.0, 100000.0), runs=lambda a, n: None)
         self.assertEqual(reads, [(0x10000, 0x10000)])
+        clock = mock.Mock(perf_counter=mock.Mock(side_effect=range(20)))        # every look at the clock is a second later
+        with mock.patch.object(aot_cam, "time", clock):
+            aot_cam.scan(read, [(0x10000, 0x10000)] * 2, (0.0, 0.0, 100000.0), rest=2.0)
+        self.assertEqual([c.args for c in clock.sleep.call_args_list], [(2.0,), (2.0,)])
 
 
 # Windows working set

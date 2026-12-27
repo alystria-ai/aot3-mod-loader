@@ -310,8 +310,14 @@ static LONG CALLBACK LoadVeh(EXCEPTION_POINTERS* ep) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+// A DLL that a plugin needs is looked for in the plugin's folder, then in the game's, then in Windows. The altered search path leaves the
+// game's folder out: a plugin that needs dxgi.dll then brought the one of Windows in, and a dxgi.dll beside the game (ReShade) was never
+// loaded. It stays as the second try, for a DLL that is only found through PATH.
 static HMODULE SafeLoadLibrary(const wchar_t* path, Caught* c, bool* crashed) {
-    __try { return LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH); }
+    __try {
+        HMODULE m = LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+        return m || GetLastError() != ERROR_MOD_NOT_FOUND ? m : LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+    }
     __except (CaptureException(GetExceptionInformation(), c)) { *crashed = true; return NULL; }
 }
 static void SafeInit(void(__cdecl* init)(int), int version, Caught* c, bool* crashed) {
