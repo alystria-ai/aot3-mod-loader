@@ -515,6 +515,10 @@ def rescan(h, pid, mode="full", cancel=None):
             kw.update(cap_bytes=aot_mem.CAP_BYTES, cache_age=CAP_LIST_AGE_S)
     elif mode in ("near", "cap"):
         return False             # nothing to look near
+    else:
+        # the level is on and its people are known already, nobody waits for this one. At full speed it took up to a third of the frame rate for its 1 to 2 s
+        # (stand-in game on 6 cores: frames 20 percent longer, 53 with every core busy, now 5 and 13, and the scan takes about 5 s)
+        kw.update(workers=1, rest=1.0)
     stats = {}
     t0 = time.time()
     found = aot_mem.find_vt_instances(h, vt, stats=stats, **kw)

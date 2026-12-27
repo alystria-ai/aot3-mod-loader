@@ -57,10 +57,14 @@ STUTTER_PINNED = ("907eed43c0eaceca8f4af4346897587c5a98783a0c0315f23baee10b14cab
                   "b9b581265a182a005deb2545bec1401e913ebd242e251472fed66a01b089cdf2")      # version 1.1
 
 
+# The name that ReShade gets from its own setup for this game. From plugins\dinput8 it starts after the game made its first picture and shows nothing.
+RESHADE = N_("ReShade runs as dxgi.dll next to AOT3.exe, with its ReShade.ini beside it.")
 # One entry per known mod. "markers" is a list of alternatives, an alternative is a tuple of byte strings that must all be in the
 # file. "where" is the path (as parts) where the file belongs next to Mod Loader, or None when it cannot run there and is parked.
 # "works" is yes, no or unknown (unknown means the mod runs, but nobody has proven it beside Mod Loader in the game).
 KNOWN = (
+    {"id": "reshade", "name": "ReShade", "nexus": None, "markers": [(b"ReShadeVersion", b"crosire's ReShade")],
+     "where": ("dxgi.dll",), "works": "yes", "line": RESHADE, "say": RESHADE},
     {"id": "titan-shift", "name": "Titan Shift", "nexus": 24, "markers": [(b"Aot3TitanTag",), (b"TitanShift.ini", b"Aot3Titan")],
      "where": ("plugins", "TitanShift.asi"), "works": "yes",
      "line": N_("Play as the shifters."),
