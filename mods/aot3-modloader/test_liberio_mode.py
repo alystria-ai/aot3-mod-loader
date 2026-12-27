@@ -177,7 +177,8 @@ class SwitchOnTests(unittest.TestCase):
         g.put("dxgi.dll", b"MZ reshade")
         r = lm.switch_on(g.dir, company=nobody)
         self.assertTrue(g.exists("dxgi.dll"))
-        self.assertTrue(any("dxgi.dll" in b for b in r["blockers"]))
+        self.assertTrue(any("dxgi.dll" in b and "without Mod Loader" in b and "Move this file out" in b for b in r["blockers"]))
+        self.assertFalse(r["done"])
 
     def test_another_mods_dinput8_goes_where_mod_loader_runs_it(self):
         g = Game(self)

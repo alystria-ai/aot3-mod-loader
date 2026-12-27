@@ -1,7 +1,8 @@
 """Project Liberio mode: AOT3 Mod Loader as the game's XAudio2_9.dll instead of dinput8.dll.
 
 Project Liberio (the free launcher for the fan made Liberio Editions, on GitHub, not on Nexus) looks into the game folder before it
-starts an edition. It refuses to start when it finds one of these:
+starts an edition. Up to 1.2.9 it refuses to start, and since 1.2.10 it starts the game without any mod loader, on purpose, when it
+finds one of these:
 
   - a file named dinput8.dll, dinput.dll, d3d9, d3d10, d3d11, d3d12, dxgi, ddraw, dsound, winmm, version, wininet, winhttp,
     xinput1_3, xinput1_4, xinput9_1_0, msacm32, msvfw32, binkw64 or vorbisfile (.dll) whose company is not Microsoft,
@@ -18,7 +19,7 @@ so "off" puts the files back.
     python liberio_mode.py check       what Liberio would complain about, and what "on" would do. Changes nothing.
 
 Mods that must stay as they are (a root .asi such as First Person or Enhanced Sliders, a ReShade dxgi.dll) are named in the
-answer. They keep Liberio from starting, and this tool leaves them alone. Python standard library only. Every text here is
+answer. With one of them there Liberio leaves Mod Loader out too, and this tool leaves them alone. Python standard library only. Every text here is
 read by players, so it has no dashes or semicolons.
 """
 import ctypes
@@ -36,7 +37,7 @@ except ImportError:                     # run from another folder
 
 tr, N_ = othermods.tr, othermods.N_      # the texts of this tool are translated like the window's (English when there is no table)
 
-# the names that Project Liberio 1.2.7 checks (Liberio.Core.dll, class ModLoaders), in its order
+# the names that Project Liberio 1.2.7 to 2.0.1 checks (Liberio.Core.dll, class ModLoaders), in its order
 PROXY_NAMES = ("dinput8.dll", "dinput.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll", "d3d12.dll", "dxgi.dll", "ddraw.dll", "dsound.dll",
                "winmm.dll", "version.dll", "wininet.dll", "winhttp.dll", "xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll",
                "msacm32.dll", "msvfw32.dll", "binkw64.dll", "vorbisfile.dll")
@@ -76,7 +77,7 @@ def company_name(path):
 
 
 def liberio_sees(game, company=company_name):
-    """What Project Liberio 1.2.7 would list as "Another mod loader": [{"rel", "kind", "ours"}], kind proxy or asi."""
+    """What Project Liberio (1.2.7 to 2.0.1) would list as "Another mod loader": [{"rel", "kind", "ours"}], kind proxy or asi."""
     found = []
     for name in PROXY_NAMES:
         path = os.path.join(game, name)
@@ -105,7 +106,7 @@ def plan(game, company=company_name):
     state: no-game, no-loader (no copy of Mod Loader to use), xaudio-foreign (another file is called XAudio2_9.dll),
            unreadable, on (already like this, nothing to move), ready (steps follow).
     steps: [{"op": "copy" or "move", "src", "dest", "why"}] in the order they run.
-    blockers: what Liberio will still refuse after the steps and why this tool does not move it."""
+    blockers: the files that still make Liberio leave Mod Loader out after the steps, why this tool does not move them, what to do."""
     out = {"state": "ready", "steps": [], "blockers": [], "lines": []}
     if not game or not os.path.isfile(os.path.join(game, "AOT3.exe")):
         out.update(state="no-game", lines=[tr("AOT3.exe was not found here, so this is not the game folder.")])
@@ -154,13 +155,15 @@ def plan(game, company=company_name):
         if rel.lower() == LOADER or item["ours"]:
             continue
         if item["kind"] == "proxy":
-            out["blockers"].append(tr("%s is in the game folder. Another mod needs it there, so it was not moved. Liberio will refuse to "
-                                   "start until it is gone.") % rel)
+            out["blockers"].append(tr("%s is in the game folder. Another mod needs it there, so it was not moved. While it is there, "
+                                   "Liberio starts the game without Mod Loader. Move this file out of the game folder while you play the "
+                                   "Liberio Edition, and put it back afterwards.") % rel)
             continue
         folder = rel.rsplit("\\", 1)[0] if "\\" in rel else ""
         if not folder:
             out["blockers"].append(tr("%s is an .asi file in the game folder itself. Its mod needs it there (it looks for its files next to "
-                                   "itself), so it was not moved. Liberio will refuse to start until it is gone.") % rel)
+                                   "itself), so it was not moved. While it is there, Liberio starts the game without Mod Loader. Move this "
+                                   "file out of the game folder while you play the Liberio Edition, and put it back afterwards.") % rel)
             continue
         src = os.path.join(game, rel)
         dest = othermods.unique(os.path.join(game, *ASI_HOME, os.path.basename(rel)))
@@ -353,7 +356,7 @@ def main(argv):
     for ln in result["lines"]:
         print(ln)
     if cmd == "on" and result["state"] == "on" and result["blockers"]:
-        print(tr("Liberio will still refuse to start because of the files above."))
+        print(tr("Liberio will still start the game without Mod Loader because of the files above."))
     return 0 if ok else 1
 
 
