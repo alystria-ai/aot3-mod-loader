@@ -36,6 +36,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from events_strings import tr
 import events_policy as pol
 
 VERSION = pol.VERSION
@@ -530,14 +531,14 @@ class Service:
         v = self.now_view()
         g = v["gamestate"]
         lines = ["AOT3 Events %s" % VERSION,
-                 "Game State: " + ("up" if g["up"] else ("slow, the game is running (%s), retry in %ss" if g["slow"] else
-                                                          "NOT reachable (%s), retry in %ss") % (g["error"], g["retry_in_s"])),
-                 "Game: %s, screen %s" % ("running" if v["game"] else "not running", v["screen"]),
-                 "Area: %s" % (v["area"] or "unknown"), "Objective: %s" % (v["objective"] or "unknown"),
-                 "Calm: %s" % ("yes" if v["calm"]["active"] else "no"),
-                 "Battle: %s" % (("yes (%s)" % v["battle"]["confidence"]) if v["battle"]["active"] else "no"),
-                 "Squad: %s" % (", ".join(v["squad"]["members"]) if v["squad"] else "none"),
-                 "Events so far: %d, subscribers: %d" % (self.bus.last_id, len(self.subs.subs))]
+                 "Game State: " + (tr("up") if g["up"] else tr("slow, the game is running (%s), retry in %ss" if g["slow"] else
+                                                              "NOT reachable (%s), retry in %ss") % (g["error"], g["retry_in_s"])),
+                 tr("Game: running, screen %s" if v["game"] else "Game: not running, screen %s") % v["screen"],
+                 tr("Area: %s") % (v["area"] or tr("unknown")), tr("Objective: %s") % (v["objective"] or tr("unknown")),
+                 tr("Calm: %s") % tr("yes" if v["calm"]["active"] else "no"),
+                 tr("Battle: %s") % ((tr("yes (%s)") % v["battle"]["confidence"]) if v["battle"]["active"] else tr("no")),
+                 tr("Squad: %s") % (", ".join(v["squad"]["members"]) if v["squad"] else tr("none")),
+                 tr("Events so far: %d, subscribers: %d") % (self.bus.last_id, len(self.subs.subs))]
         return "\n".join(lines)
 
 
