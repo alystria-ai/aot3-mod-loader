@@ -244,6 +244,13 @@ class Chain:
         kind, voice, _a, _b, name_id, voice2 = struct.unpack_from("<6H", b, A_KIND)
         return {"name_id": name_id, "voice_id": voice, "kind_id": kind, "voice2_id": voice2, "pos": struct.unpack_from("<3f", b, A_POS)}
 
+    def player_at(self):
+        """Where the player stands by the actor table (cm), or None when the table does not hold exactly one entry of the player."""
+        table = self.table()
+        slots = self.slots(table) if table else None
+        found = [a["pos"] for a in (self.actor(p) for p in slots or () if p) if a and a["name_id"] == PLAYER_NAME_ID]
+        return found[0] if len(found) == 1 else None
+
     def unit_slot(self, unit_addr):
         b = self.read(unit_addr + UNIT_SLOT_OFS, 4)
         return struct.unpack("<i", b)[0] if b and len(b) == 4 else None

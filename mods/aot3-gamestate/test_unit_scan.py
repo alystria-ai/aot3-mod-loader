@@ -333,6 +333,7 @@ class FakeWorld:
             self.units.clear()
 
     ticks = 0
+    player_at = None        # where the actor table has the player
 
     def unit_record(self, h, addr, size):
         """The whole record of a unit. Everybody here lives, so it is different at every look, also for somebody who stands still."""
@@ -357,6 +358,7 @@ class FakeReader:
 
     def __init__(self, world):
         self.world = world
+        self.chain = mock.Mock(player_at=lambda: world.player_at, read=lambda a, n: world.unit_record(None, a, n))
         self.status = {"level": True, "units": 0, "identified": 0, "rejected": {}, "unknown_ids": []}
 
     def read(self, units_in):

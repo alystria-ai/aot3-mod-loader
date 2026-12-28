@@ -1137,6 +1137,21 @@ def take_list(h, pid, now):
     return True
 
 
+def player_by_place(others):
+    """The unit (address, reading) that is the player when no unit has the sign, or None. The game takes the sign away with the first strike at a
+    Titan, for up to a minute, while the player's own entry in its actor table stands exactly where the unit stands. By the place, not by the
+    slot number: in the open land that number leads to somebody else. Exactly one unit may stand there. Not on the title, in a load, or before
+    the units of the level before are sorted out."""
+    ident = game_ids["reader"]
+    if ident is None or not others or old_units.away is not None or old_units.shown:
+        return None
+    at = ident.chain.player_at()
+    near = [(a, r) for a, r in others if identity.far_cm(at, r[0]) <= identity.POS_MATCH_CM] if at else []
+    if len(near) != 1 or old_units.is_old(ident.chain.read, near[0][0]):
+        return None
+    return near[0][0], near[0][1][:2] + (True,)
+
+
 def keep_world(held, alive, now):
     """True while a pass without a player keeps what the last good one gave (held: its player unit and time): a read that fails for a moment
     empties nothing. Not on the title, in a load, when the game says that no level runs, or when nobody of the level is left (alive: the units
@@ -1252,6 +1267,11 @@ def memory_loop():
                         me, me_addr = r, a
                     else:
                         others.append((a, r))
+            if me is None and (rep is None or rep.live is None or rep.live.ok):
+                found = player_by_place(others)
+                if found:
+                    me_addr, me = found
+                    others = [x for x in others if x[0] != me_addr]
             pool_died = False
             if len(alive) < len(pool) and not listed:
                 with lock:
