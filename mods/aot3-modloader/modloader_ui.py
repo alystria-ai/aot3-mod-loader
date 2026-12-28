@@ -76,6 +76,7 @@ PORT = 8805
 HOTKEYS_PORT = 8802
 GAMESTATE_PORT = 8797
 HEALTH_S = 3.0           # how often the worker asks every part's /health while the window shows or AOT3 Hotkeys is down
+HIDDEN_LOOK_S = 0.5        # the loops of a hidden window look this often for something to do, a shown one every 0.1 s
 HEALTH_HIDDEN_S = 15.0   # ... while the window is hidden and AOT3 Hotkeys is up (nobody sees the header, the fallback key is off)
 HARD_QUIT_S = 0.8        # after a quit request the supervisor's wrapper ends the part by itself when the Tk loop has not (see run_part)
 
@@ -2650,7 +2651,9 @@ class App:
         self.activations_refused = guard.blocked     # how many times Windows was told no (the tests print it)
         self.log.write("the hidden window was created, %d activations refused" % guard.blocked, debug=True)
         self.release_hidden_foreground()
-        self.root.after(100, self.drain)
+        self.key_there = threading.Event()
+        self.root.bind("<<AOT3Key>>", self.key_came)
+        self._drain_id = self.root.after(100, self.drain)
         self.root.after(400, self.poll_console)
 
     # ------------------------------------------------------------------ settings and state
@@ -3378,7 +3381,21 @@ class App:
             self.root.quit()
             return
         if not self.stop.is_set():
-            self.root.after(100, self.drain)
+            self._drain_id = self.root.after(100 if self.visible else int(HIDDEN_LOOK_S * 1000), self.drain)
+
+    def waker(self):
+        """A key wakes a hidden window at once. A thread of its own, because the call waits until the Tk loop takes it."""
+        while not self.stop.is_set():
+            if self.key_there.wait(1.0):
+                self.key_there.clear()
+                try:
+                    self.root.event_generate("<<AOT3Key>>", when="tail")
+                except Exception:        # noqa: BLE001  the loop has ended or is about to: drain comes by itself
+                    time.sleep(0.05)
+
+    def key_came(self, event=None):
+        self.root.after_cancel(self._drain_id)
+        self.drain()
 
     def handle(self, msg):
         kind = msg[0]
@@ -3424,12 +3441,12 @@ class App:
         if self.stop.is_set():
             return
         self.polls += 1
-        if self.polls % 20 == 0:           # every 10 s: logs that appeared after the start (a part that started later)
+        if self.polls % 20 == 0:           # every 10 s (20 s while hidden): logs that appeared after the start (a part that started later)
             self.console.add_sources(con.discover(self.paths))
         new = self.console.poll()
         if self.current is self.pages["Log"] and self.visible or self.offscreen:
             self.pages["Log"].add(new)
-        self.root.after(500, self.poll_console)
+        self.root.after(500 if self.visible else 1000, self.poll_console)
 
     # ------------------------------------------------------------------ background work
     def fetch_actions(self):
@@ -3472,7 +3489,7 @@ class App:
                     self.auto_restart()
             except Exception as exc:        # noqa: BLE001  the worker must never die
                 self.log.write("worker: %s: %s" % (type(exc).__name__, exc))
-            self.stop.wait(0.1)
+            self.health_now.wait(0.1 if self.visible else HIDDEN_LOOK_S)
 
     def auto_restart(self):
         rows = mods.part_rows(self.paths, self.health, self.part_table())
@@ -3490,7 +3507,7 @@ class App:
         was = False
         seen_fg, seen_ok = None, False
         while not self.stop.is_set():
-            self.stop.wait(0.04)
+            self.stop.wait(HIDDEN_LOOK_S if self.hotkeys_up else 0.04)
             if self.hotkeys_up:
                 was = False
                 continue
@@ -3509,6 +3526,7 @@ class App:
     # ------------------------------------------------------------------ run
     def run(self, show=False):
         threading.Thread(target=self.worker, daemon=True, name="worker").start()
+        threading.Thread(target=self.waker, daemon=True, name="waker").start()
         if not self.test:
             threading.Thread(target=self.key_watcher, daemon=True, name="keys").start()
         if show:
@@ -3601,6 +3619,7 @@ def make_server(app, port):
                      "/show": "show", "/hide": "hide"}
             if self.path in names:
                 app.q.put(("key", names[self.path]))
+                app.key_there.set()
                 return self._send(200, {"ok": True})
             self._send(404, {"ok": False, "error": "unknown path"})
 
