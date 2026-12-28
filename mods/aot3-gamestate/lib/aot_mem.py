@@ -91,7 +91,8 @@ _h = {"pid": None, "h": None}
 # The demo camera record stays empty in town areas, and the unit class moved. The demo unit
 # vtable 0x3ca90f8 ports (re/vtport.py) to 0x3cbea98 in the full exe (sha256 7025ed92...).
 # Units sit in one pool, stride 0x600: position vec4 (cm) at +0x70, facing (x, 0, z) at +0x80,
-# int at +0x3c0 is 1 for the player only. On the Trost wall there were 11 (player last).
+# int at +0x3c0 is 1 for the player only. On the Trost wall there were 11 (player last). The game takes it away with the first strike at a Titan
+# and gives it back up to a minute later: who is the player then is said by the actor table (aot3_gamestate.player_by_place).
 # Positions carry a +100000 cm offset on z compared with other copies; all units share it.
 FULL_UNIT_VT_RVA = 0x3CBEA98
 

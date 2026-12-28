@@ -262,6 +262,13 @@ class Chain:
         b = self.read(g + SQUAD + row * SQUAD_ROW + 0x1A, 4) if g and row < SQUAD_ROWS else None
         return struct.unpack("<2H", b) if b and len(b) == 4 else None
 
+    def player_at(self):
+        """Where the player stands by the actor table (cm), or None when the table does not hold exactly one entry of the player."""
+        table = self.table()
+        slots = self.slots(table) if table else None
+        found = [a["pos"] for a in (self.actor(p) for p in slots or () if p) if a and a["name_id"] == PLAYER_NAME_ID]
+        return found[0] if len(found) == 1 else None
+
     def unit_slot(self, unit_addr):
         b = self.read(unit_addr + UNIT_SLOT_OFS, 4)
         return struct.unpack("<i", b)[0] if b and len(b) == 4 else None

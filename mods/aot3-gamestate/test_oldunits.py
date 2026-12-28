@@ -418,6 +418,42 @@ class LoadTests(LevelCase):
             self.world.ticking.add(old[1])                   # and somebody new at the same place comes in without one
             self.wait(lambda: old[1] in ag.units["addrs"] and len(self.names()) == 3, 3.0)
 
+    def test_a_moment_without_the_player_empties_nothing_and_a_load_does_at_once(self):
+        old = self.first_level()
+        everybody = self.names()
+        self.world.units[old[0]] = False
+        time.sleep(0.8)
+        self.assertEqual(self.names(), everybody)
+        self.show("loading")
+        self.wait(lambda: not ag.S["player"], 1.0)
+        self.world.units[old[0]] = True
+        self.show("gameplay")
+        self.wait(self.names, 3.0)
+        with mock.patch.object(ag, "PLAYER_HOLD_S", 0.5):
+            self.world.units[old[0]] = False
+            self.wait(lambda: not ag.S["player"] and not ag.S["characters"], 2.0)      # gone for longer: nobody is made up
+
+    def test_in_a_strike_the_player_is_the_one_unit_at_the_place_of_the_players_entry(self):
+        """With the first strike at a Titan the game takes the sign away for up to a minute: no player, no people, no Titans, no talk."""
+        old = self.first_level()
+        everybody = self.names()
+        self.world.player_at = tuple(self.world.check(1, old[0], 0)[0])
+        with mock.patch.object(ag, "PLAYER_HOLD_S", 0.0):
+            self.world.units[old[0]] = False
+            time.sleep(0.8)
+            self.assertEqual(self.names(), everybody)
+            for nobody in (None, (5000.0, 0.0, 5000.0)):              # no entry, or nobody stands there: no guess
+                self.world.player_at = nobody
+                self.wait(lambda: not ag.S["player"], 2.0)
+                self.world.player_at = tuple(self.world.check(1, old[0], 0)[0])
+                self.wait(lambda: self.names() == everybody, 2.0)
+            both = [(old[0], self.world.check(1, old[0], 0))] * 2
+            self.assertIsNone(ag.player_by_place(both), "two at one place")
+            ag.old_units.screen("title")
+            self.assertIsNone(ag.player_by_place(both[:1]), "the title")
+            ag.old_units.screen("gameplay")
+            self.assertIsNone(ag.player_by_place(both[:1]), "a level shows, the units of the one before are not sorted out yet")
+
     def test_another_game_process_forgets_the_copies(self):
         self.first_level()
         self.to_title(0.4)
