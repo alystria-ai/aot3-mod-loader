@@ -32,6 +32,7 @@ import numpy as np
 UNIT_Z_OFFSET = 100000.0      # cm: unit positions on the Trost wall carry this on z, camera rows do not
 UNIT_Z_OFFSETS = (UNIT_Z_OFFSET, 0.0)   # every unit z minus camera z seen: Trost wall and town +100000, Corps HQ indoors 0
 NEAR_CM = 250.0               # the target is within this of the player (horizontal and vertical)
+FAST_NEAR_CM = 2500.0         # ... for the camera of the game itself once it proved itself: the player position beside it is up to 0.3 s old, metres at speed
 EYE_MIN_CM, EYE_MAX_CM = 120.0, 1500.0   # eye to target distance
 RESCAN_S = 20.0
 RESCAN_MAX_S = 300.0   # after scans that found nothing the next one waits twice as long each time, up to this (a cutscene or a menu level)
@@ -47,7 +48,7 @@ def yaw_deg(eye, target):
     return math.degrees(math.atan2(dx, dz))
 
 
-def pair_ok(eye, target, player_cm):
+def pair_ok(eye, target, player_cm, near=NEAR_CM):
     """True when two (x, y, z, w) rows fit the camera: w is 1, the target is near the player and the eye is 1.2 to 15 m from it.
     player_cm is the unit position in cm as the unit pool has it (z with or without its offset, see UNIT_Z_OFFSETS)."""
     if eye[3] != 1.0 or target[3] != 1.0:
@@ -56,9 +57,9 @@ def pair_ok(eye, target, player_cm):
     if not all(math.isfinite(v) and abs(v) < 1e6 for v in vals):
         return False
     px, py = player_cm[0], player_cm[1]
-    if abs(target[0] - px) > NEAR_CM or abs(target[1] - py) > NEAR_CM:
+    if abs(target[0] - px) > near or abs(target[1] - py) > near:
         return False
-    if not any(abs(target[2] - (player_cm[2] - off)) <= NEAR_CM for off in UNIT_Z_OFFSETS):
+    if not any(abs(target[2] - (player_cm[2] - off)) <= near for off in UNIT_Z_OFFSETS):
         return False
     d = math.dist(eye[:3], target[:3])
     return EYE_MIN_CM <= d <= EYE_MAX_CM and math.hypot(target[0] - eye[0], target[2] - eye[2]) > 30.0
@@ -309,10 +310,10 @@ class CameraTracker:
                 "copies": len(best["items"]), "live": best["live"] >= LIVE_MIN}
 
 
-def check_pair(read, addr, player_cm):
+def check_pair(read, addr, player_cm, near=NEAR_CM):
     """The camera view at a cached address as {"yaw_deg", "pitch_deg", "dist_m"}, or None when it no longer fits."""
     p = read_pair(read, addr)
-    if not p or not pair_ok(p[0], p[1], player_cm):
+    if not p or not pair_ok(p[0], p[1], player_cm, near):
         return None
     eye, tgt = p
     y = yaw_deg(eye, tgt)

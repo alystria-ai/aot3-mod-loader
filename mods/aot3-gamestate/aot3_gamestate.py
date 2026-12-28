@@ -1350,7 +1350,7 @@ def own_camera(way, me, now, playing):
     if reader is None:
         return None, True
     addr = unitlist.camera_address(reader.chain, identity.ROOT_RVA)
-    view = aot_cam.check_pair(reader.chain.read, addr, me) if addr else None
+    view = aot_cam.check_pair(reader.chain.read, addr, me, aot_cam.FAST_NEAR_CM if way["good"] else aot_cam.NEAR_CM) if addr else None
     if view:
         way.update(good=True, bad_s=0.0, at=now)
         return dict(view, copies=1, live=True), False

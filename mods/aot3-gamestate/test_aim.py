@@ -6,9 +6,11 @@ copies of the camera pair, with the player's unit position), and the characters 
 import json
 import math
 import os
+import struct
 import sys
 import time
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -96,6 +98,17 @@ class CameraPairTests(unittest.TestCase):
         self.assertGreater(abs(aot_cam.ang_diff(other["yaw_deg"], 76.9)), 90.0)
         self.assertLess(other["dist_m"], 2.0)       # the camera is 3.71 m behind its target
 
+    def test_the_games_own_camera_stays_at_flight_speed_once_it_proved_itself(self):
+        """The player position is up to 0.3 s old: at 30 m a second the camera looks at a place 9 m from it."""
+        mem, way = Memory(), {"good": False, "bad_s": 0.0, "at": None}
+        me = (150000.0, 10800.0, 551000.0)
+        reader = mock.Mock(chain=mock.Mock(read=mem.read))
+        with mock.patch.dict(ag.unit_list, reader=reader), mock.patch.object(ag.unitlist, "camera_address", lambda *a: BASE):
+            for now, metres, seen in ((1.0, 9.0, False), (1.3, 0.0, True), (1.6, 9.0, True), (1.9, 40.0, False)):
+                x = me[0] + metres * 100
+                mem.put(BASE, struct.pack("<8f", x - 370.0, 10950.0, 451000.0, 1.0, x, 10900.0, 451000.0, 1.0))
+                self.assertEqual(ag.own_camera(way, me, now, True)[0] is not None, seen, metres)
+
     def test_scan_walks_regions_and_follows_a_moving_player(self):
         e = self.scenes["walked_right_cam87"]
         mem = self._mem("walked_right_cam87")
@@ -119,7 +132,6 @@ class CameraPairTests(unittest.TestCase):
 
 
 def pair_bytes(eye, target):
-    import struct
     return struct.pack("<4f", *eye, 1.0) + struct.pack("<4f", *target, 1.0)
 
 
@@ -350,7 +362,6 @@ class RescanTests(unittest.TestCase):
     It runs on its own thread now, after the first scan."""
 
     def test_the_async_rescan_clears_busy_when_it_works_and_when_it_fails(self):
-        from unittest import mock
         ag.units.update(busy=True, whole_due=0.0)
         with mock.patch.object(ag, "rescan") as rs:
             ag.rescan_async(object(), 1)
