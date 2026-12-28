@@ -67,12 +67,13 @@ Each action:
 |---|---|---|
 | `id` | yes | Letters, numbers, underscore, dot, hyphen, up to 64 characters. Unique in the mod. |
 | `label` | yes | What the player reads (up to 80 characters). |
-| `label_i18n` | no | The label in other menu languages, such as `{"de": "Notizen zeigen", "ja": "メモを表示"}`. The Hotkeys row of the in game menu shows it. |
-| `help` | no | One sentence under the label. |
+| `label_i18n` | no | The label in other menu languages, such as `{"de": "Notizen zeigen", "ja": "メモを表示"}`. The page and the Hotkeys row of the in game menu show it. |
+| `help` | no | One sentence under the label (up to 300 characters). |
+| `help_i18n` | no | The help in other menu languages. |
 | `kind` | yes | `press` (a tap) or `hold`. |
 | `url` | yes | Where events go. Must be `http://127.0.0.1:<port>/...`, never `localhost` and never this service. |
 | `default` | no | Default keyboard binding, for example `F6` or `Shift+F5`. Empty means no default key. |
-| `pad` | no | Default controller binding, for example `Back+A`. Empty means none. |
+| `pad` | no | Default controller binding, for example `Back+A`. Empty means none. An action with neither a key nor a button stands below the others, under "More keys". |
 
 A file with a mistake is not loaded and is listed on the page and in `GET /actions` under `problems`. A default that is not allowed (for example the game's `E` key) only loses that default, with the reason in the mod's `warnings`. Two actions that start with the same default never share it: the player's own choices win, then the mods in alphabetical order, and the loser shows "no key" with a note until the player picks one.
 

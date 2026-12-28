@@ -372,6 +372,7 @@ function actionRow(mod, a) {
 }
 
 function modCard(mod) {
+  var more = mod.actions.filter(function (a) { return a.more; });
   var confirm = confirming === mod.mod;
   var tools = confirm
     ? h("span", {class: "inline-confirm"},
@@ -382,7 +383,9 @@ function modCard(mod) {
   return h("section", {class: "card", "data-mod": mod.mod},
     h("div", {class: "cardhead"}, h("h2", {text: mod.title}), h("span", {class: "desc", text: mod.description || ""}), tools),
     mod.warnings && mod.warnings.length ? h("div", {class: "note", text: mod.warnings.join(" ")}) : null,
-    mod.actions.map(function (a) { return actionRow(mod, a); }));
+    mod.actions.filter(function (a) { return !a.more; }).map(function (a) { return actionRow(mod, a); }),
+    more.length ? h("h3", {class: "more", text: data.more_title}) : null,
+    more.map(function (a) { return actionRow(mod, a); }));
 }
 
 function draw() {
