@@ -55,7 +55,7 @@ MOD_RX = re.compile(r"[a-z0-9][a-z0-9_-]{0,39}")
 ID_RX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")
 CONTROL_RX = re.compile(r"[\x00-\x1f\x7f]")
 DECL_TOP = {"mod", "title", "version", "description", "actions"}
-DECL_ACTION = {"id", "label", "label_i18n", "help", "default", "kind", "url", "pad"}
+DECL_ACTION = {"id", "label", "label_i18n", "help", "help_i18n", "default", "kind", "url", "pad"}
 KINDS = ("press", "hold")
 DEVICES = ("key", "pad")
 DEVICE_WORD = {"key": "key", "pad": "button"}
@@ -193,9 +193,10 @@ def validate_decl(doc, rules, own_port=None):
                 warns.append("%s: the default %s \"%s\" was dropped. %s" % (where, DEVICE_WORD[dev], one_line(str(raw), 40), exc.message))
             except TypeError:
                 warns.append("%s: \"%s\" must be text." % (where, field))
-        names = a.get("label_i18n")
-        if isinstance(names, dict):
-            entry["label_i18n"] = {k: one_line(v, 80) for k, v in names.items() if k in CODES and isinstance(v, str)}
+        for field, most in (("label_i18n", 80), ("help_i18n", 300)):
+            names = a.get(field)
+            if isinstance(names, dict):
+                entry[field] = {k: one_line(v, most) for k, v in names.items() if k in CODES and isinstance(v, str)}
         clean.append(entry)
     if errors:
         return None, errors, warns
@@ -764,7 +765,7 @@ class App:
             return action_id
         for a in mod["actions"]:
             if a["id"] == action_id:
-                return "%s (%s)" % (a["label"], mod["title"])
+                return "%s (%s)" % (localized(a, hotkeys_strings.language())["label"], mod["title"])
         return action_id
 
     def sync(self, force=False):
@@ -806,9 +807,20 @@ class App:
             return device or "any"
         raise ApiError(400, "bad_device", "device must be \"key\" or \"pad\".")
 
+    @staticmethod
+    def is_more(a):
+        """An action its mod gives no key and no button: shown below the others, so they do not hide the ones in use."""
+        return not (a["default"] or a["pad"])
+
+    def more_title(self):
+        """The heading above those actions."""
+        some = any(self.resolved.get((k, a["id"], dev), {}).get("binding") for k, m in self.registry.mods.items() for a in m["actions"] if self.is_more(a) for dev in DEVICES)
+        return tr("More keys") if some else tr("More keys (none set)")
+
     def action_state(self, mod, a):
         held = (mod["mod"], a["id"]) in self.engine.held_actions()
-        out = {"id": a["id"], "label": a["label"], "help": a["help"], "kind": a["kind"], "url": a["url"], "held": held}
+        shown = localized(a, hotkeys_strings.language())
+        out = {"id": a["id"], "label": shown["label"], "help": shown["help"], "kind": a["kind"], "url": a["url"], "held": held, "more": self.is_more(a)}
         for dev in DEVICES:
             out[dev] = dict(self.resolved.get((mod["mod"], a["id"], dev)) or {"binding": "", "default": "", "source": "none", "note": ""})
         d = self.dispatcher.last.get((mod["mod"], a["id"]))
@@ -825,12 +837,12 @@ class App:
         problems = list(self.registry.problems)
         if self.rules_problem:
             problems.append({"path": os.path.join(self.here, "game_keys.json"), "errors": [self.rules_problem]})
-        return {"ok": True, "rev": self.rev(), "mods": mods, "problems": problems, "gate": self.engine.gate or "none",
+        return {"ok": True, "rev": self.rev(), "mods": mods, "more_title": self.more_title(), "problems": problems, "gate": self.engine.gate or "none",
                 "pad": self.pad.status() if hasattr(self.pad, "status") else {"available": True, "connected": 0, "message": ""}}
 
     def summary_text(self):
         self.sync()
-        lines, code = [], hotkeys_strings.language()
+        first, more, code = [], [], hotkeys_strings.language()
         for k in sorted(self.registry.mods):
             m = self.registry.mods[k]
             for a in m["actions"]:
@@ -839,12 +851,12 @@ class App:
                     b = self.resolved.get((k, a["id"], dev), {}).get("binding")
                     if b:
                         parts.append(word % b)
-                lines.append("%s (%s): %s" % (localized(a, code)["label"], m["title"], ", ".join(parts) if parts else tr("no key set")))
-        head, mods = tr(MANY), len(self.registry.mods)
+                (more if self.is_more(a) else first).append("%s (%s): %s" % (localized(a, code)["label"], m["title"], ", ".join(parts) if parts else tr("no key set")))
+        head, mods, lines = tr(MANY), len(self.registry.mods), first + more
         if head == MANY:            # English has a form for one, the other languages are worded so that they need none
             head = head.replace("actions", "action" if len(lines) == 1 else "actions").replace("mods", "mod" if mods == 1 else "mods")
         head = head % (len(lines), mods)
-        return head + ("\n" + "\n".join(lines) if lines else "")
+        return "\n".join([head] + first + ([self.more_title()] + more if more else []))
 
     def rules_listing(self):
         return {"ok": True,
@@ -872,7 +884,7 @@ class App:
             if d == dev and rec["binding"] == canon and (m, aid) != (mod["mod"], a["id"]):
                 raise ApiError(400, "refused", "%s is already used for %s. Clear that one first, or pick another %s." % (
                     canon, self.label_of(m, aid), DEVICE_WORD[dev]), reason="conflict", binding=canon,
-                    conflict_with={"mod": m, "action": aid, "label": next((x["label"] for x in self.registry.mods[m]["actions"] if x["id"] == aid), aid)})
+                    conflict_with={"mod": m, "action": aid, "label": self.action_state(*self.find(m, aid))["label"]})
         return canon, warns
 
     def _save(self, mod_id, action_id, dev, value):

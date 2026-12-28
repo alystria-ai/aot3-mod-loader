@@ -678,7 +678,8 @@ class FlowTests(Env):
 class HttpTests(Env):
     def setUp(self):
         super().setUp()
-        self.declare("demo", decl("demo", [dict(act("talk", "F6", pad="Back+X", label="Talk by text"), label_i18n={"ja": "文字で話す"}), act("voice", "F7", kind="hold", label="Talk by voice")]))
+        self.declare("demo", decl("demo", [dict(act("talk", "F6", pad="Back+X", label="Talk by text"), label_i18n={"ja": "文字で話す"}),
+                                           dict(act("again", label="Say it again"), help="Once more.", help_i18n={"ja": "もう一度"}), act("voice", "F7", kind="hold", label="Talk by voice")]))
         self.app = self.make_app()
         self.port = self.serve(self.app)
 
@@ -691,12 +692,12 @@ class HttpTests(Env):
 
     def test_health_and_actions_need_no_token(self):
         st, d, r = self.req("GET", "/health", token=False)
-        self.assertEqual((st, d["service"], d["actions"], d["mods"]), (200, "aot3-hotkeys", 2, 1))
+        self.assertEqual((st, d["service"], d["actions"], d["mods"]), (200, "aot3-hotkeys", 3, 1))
         self.assertEqual(d["version"], jl(os.path.join(HERE, "release.json"))["version"])   # the dev tree answers with its release.json
         self.assertEqual(r.getheader("Cache-Control"), "no-store")
         st, d, _ = self.req("GET", "/actions", token=False)
         self.assertEqual(st, 200)
-        self.assertEqual([a["id"] for a in d["mods"][0]["actions"]], ["talk", "voice"])
+        self.assertEqual([a["id"] for a in d["mods"][0]["actions"]], ["talk", "again", "voice"])
         self.assertEqual(d["pad"]["connected"], 1)
         st, d, _ = self.req("GET", "/actions?mod=demo", token=False)
         self.assertEqual(len(d["mods"]), 1)
@@ -779,12 +780,16 @@ class HttpTests(Env):
         self.assertEqual(st, 200)
         self.assertTrue(r.getheader("Content-Type").startswith("text/plain"))
         text = body.decode()
-        self.assertIn("2 actions from 1 mod", text)
+        self.assertIn("3 actions from 1 mod", text)
         self.assertIn("Talk by text (Demo): keyboard F6, controller Back+X", text)
-        self.assertIn("Talk by voice (Demo): keyboard F7", text)
+        self.assertIn("Talk by voice (Demo): keyboard F7\nMore keys (none set)\nSay it again (Demo): no key set", text)     # what has no preset stands last
         with mock.patch("hotkeys_strings.language", return_value="ja"):
-            self.assertIn("アクション2件、MOD 1件", self.app.summary_text())
+            self.assertIn("アクション3件、MOD 1件", self.app.summary_text())
             self.assertIn("文字で話す (Demo)", self.app.summary_text())
+            again = self.app.listing()["mods"][0]["actions"][1]
+            self.assertEqual((again["more"], again["help"]), (True, "もう一度"))
+        self.app.bind("demo", "again", "key", "F10")
+        self.assertIn("\nMore keys\nSay it again (Demo): keyboard F10", self.app.summary_text())
         self.assertNotIn(self.app.token, text)             # the summary never gives the session token away
         st, d, _ = self.req("POST", "/open", token=False)
         self.assertEqual((st, d["ok"]), (200, True))

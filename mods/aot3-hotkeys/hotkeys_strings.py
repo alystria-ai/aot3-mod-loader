@@ -7,6 +7,8 @@ _ROWS = """
 keyboard %s|teclado %s|clavier %s|Tastatur %s|teclado %s|tastiera %s|klawiatura %s|klavye %s|keyboard %s|キーボード %s|键盘 %s|키보드 %s|клавиатура %s|لوحة المفاتيح %s|คีย์บอร์ด %s|कीबोर्ड %s|klávesnice %s|πληκτρολόγιο %s
 controller %s|mando %s|manette %s|Controller %s|controle %s|controller %s|kontroler %s|oyun kolu %s|kontroler %s|コントローラー %s|手柄 %s|컨트롤러 %s|геймпад %s|يد التحكم %s|จอย %s|कंट्रोलर %s|ovladač %s|χειριστήριο %s
 no key set|sin tecla|aucune touche|keine Taste|sem tecla|nessun tasto|brak klawisza|tuş atanmamış|tombol belum diatur|キー未設定|未设置按键|키 없음|клавиша не задана|لم يحدد مفتاح|ยังไม่ได้ตั้งปุ่ม|कोई कुंजी सेट नहीं|bez klávesy|χωρίς πλήκτρο
+More keys (none set)|Más teclas (sin asignar)|Autres touches (non définies)|Weitere Tasten (keine gesetzt)|Mais teclas (nenhuma definida)|Altri tasti (nessuno impostato)|Więcej klawiszy (nieustawione)|Diğer tuşlar (atanmamış)|Tombol lain (belum diatur)|その他のキー（未設定）|更多按键（未设置）|더 많은 키(설정 안 됨)|Другие клавиши (не заданы)|مفاتيح أخرى (غير محددة)|ปุ่มเพิ่มเติม (ยังไม่ได้ตั้ง)|और कुंजियाँ (सेट नहीं)|Další klávesy (nenastavené)|Περισσότερα πλήκτρα (χωρίς ορισμό)
+More keys|Más teclas|Autres touches|Weitere Tasten|Mais teclas|Altri tasti|Więcej klawiszy|Diğer tuşlar|Tombol lain|その他のキー|更多按键|더 많은 키|Другие клавиши|مفاتيح أخرى|ปุ่มเพิ่มเติม|और कुंजियाँ|Další klávesy|Περισσότερα πλήκτρα
 """
 STRINGS = {r[0]: dict(zip(CODES, r)) for r in (line.split("|") for line in _ROWS.strip().splitlines())}
 
