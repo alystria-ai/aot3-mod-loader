@@ -786,6 +786,7 @@ class ServerTests(unittest.TestCase):
         class Stub:
             q = queue.Queue()
             visible = False
+            key_there = threading.Event()
         port = free_port()
         srv = testhttp.serve(self, ui.make_server(Stub, port))
         base = "http://127.0.0.1:%d" % port
@@ -795,6 +796,7 @@ class ServerTests(unittest.TestCase):
                                      headers={"Content-Type": "application/json"})
         self.assertEqual(urllib.request.urlopen(req, timeout=5).status, 200)
         self.assertEqual(Stub.q.get(timeout=2), ("key", "toggle"))
+        self.assertTrue(Stub.key_there.is_set(), "the resting window is woken")
         for headers in ({"Origin": "http://evil.example"}, {"Host": "evil.example:%d" % port}):
             req = urllib.request.Request(base + "/key/toggle", data=b"{}", method="POST", headers=headers)
             with self.assertRaises(urllib.error.HTTPError) as cm:
