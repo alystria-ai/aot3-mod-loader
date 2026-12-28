@@ -1328,9 +1328,29 @@ def player_cm_now():
     return [v * 100.0 for v in pos] if pos else None
 
 
+CAMERA_TRUST_S = (10.0, 60.0)   # this long in play without an answer from the game's own camera, then the search looks for copies: before it ever gave one, after
+
+
+def own_camera(way, me, now, playing):
+    """(view or None, search). view: the camera from its own place in the game (unitlist.camera_address), when it looks at the player. search: True
+    when that place says nothing for too long while the player plays, so the copies have to be looked for. way: {"good", "bad_s", "at"}, kept by the caller."""
+    reader = unit_list["reader"]
+    if reader is None:
+        return None, True
+    addr = unitlist.camera_address(reader.chain, identity.ROOT_RVA)
+    view = aot_cam.check_pair(reader.chain.read, addr, me) if addr else None
+    if view:
+        way.update(good=True, bad_s=0.0, at=now)
+        return dict(view, copies=1, live=True), False
+    if playing and way["at"] is not None:
+        way["bad_s"] += min(max(now - way["at"], 0.0), 1.0)
+    way["at"] = now
+    return None, way["bad_s"] >= CAMERA_TRUST_S[way["good"]]
+
+
 def camera_loop():
-    """Finds the camera pair copies in game memory (one scan of about a minute per game process, again when they are lost or stand still) and
-    reads them about 3 times a second into S["camera"]. memory_loop turns that into the aim direction. The scan reads only resident
+    """Reads the camera about 3 times a second into S["camera"] from its own place in the game (own_camera). Only when that says nothing, it finds the camera pair copies in game memory (one scan of about a minute per game process, again when they are lost or stand still) and
+    reads those. memory_loop turns that into the aim direction. The scan reads only resident
     pages (aot_cam.scan runs=), is not repeated every 20 s while it finds nothing (it waits twice as long each time,
     aot_cam.CameraTracker.gap_s) and runs only while a consumer read the state in the last CAMERA_DEMAND_S seconds.
     Its thread has the level of every other thread of the part (it was below them until 15 Dec 2026: a thread that holds the GIL and is
@@ -1347,6 +1367,7 @@ def camera_loop():
                 continue
             if pid != seen:
                 camera_tracker.__init__()
+                way = {"good": False, "bad_s": 0.0, "at": None}
                 seen = pid
             me = player_cm_now()
             if me is None:      # a load or a menu: no player, nothing to anchor the camera to
@@ -1357,6 +1378,12 @@ def camera_loop():
                 continue
             rd = lambda a, n: ms.read(h, a, n)
             now = time.time()
+            view, search = own_camera(way, me, now, screen_last["kind"] == "gameplay")
+            if not search:
+                with lock:
+                    S["camera"] = dict(view, at=now) if view else None
+                time.sleep(0.3)
+                continue
             if camera_tracker.need_scan(now):
                 if api_seen["t"] is None or now - api_seen["t"] > CAMERA_DEMAND_S:
                     time.sleep(1.0)     # nobody reads the state, so nobody needs the camera: no scan

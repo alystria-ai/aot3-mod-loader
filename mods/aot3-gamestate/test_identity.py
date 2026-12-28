@@ -163,7 +163,7 @@ class ChainTests(unittest.TestCase):
 
     def test_the_games_own_list_of_units_is_taken_whole_or_not_at_all(self):
         g, vt = FakeGame(), 0x7FF612345678
-        scene, units, engine, manager, rows = R, 0x71000000, 0x72000000, 0x73000000, 0x74000000
+        scene, units, entry, cam = R, 0x71000000, 0x72000000, 0x73000000
 
         def at(size, *qwords):
             b = bytearray(size)
@@ -171,26 +171,30 @@ class ChainTests(unittest.TestCase):
                 struct.pack_into("<Q", b, ofs, v)
             return b
 
-        def fill(objects):
-            g.put(manager, at(0x3B8, (0x3A0, len(objects)), (0x3B0, rows)))
-            g.put(rows, b"".join(struct.pack("<IIQ", uid, 0, obj) for uid, obj in objects))
-        people = [(3 + i, 0x75000000 - i * 0x600) for i in range(4)]       # the ids rise, the addresses need not
-        for uid, obj in people:
+        def fill(ids, count=None):
+            rows = [(0x528 + i * 16, entry + uid * 0x100) for i, uid in enumerate(ids)] + [(0x530 + i * 16, uid) for i, uid in enumerate(ids)]
+            g.put(units, at(0x1A10, (0x17E8, len(ids) if count is None else count), *rows))
+        people = {uid: 0x75000000 - uid * 0x600 for uid in (3, 4, 5, 6)}
+        for uid in (*people, 9):
+            g.put(entry + uid * 0x100, at(0x78, (0x70, people.get(uid, 0x76000000))))
+        for uid, obj in people.items():
             g.put(obj, at(0x58, (8, uid), (0x50, vt)))
         g.put(scene, at(0xB8, (idm.TABLE_OFS, T), (0xB0, units)))
-        g.put(units, at(0x1A10, (0x1A08, engine)))
-        g.put(engine, at(0x10, (8, manager)))
         fill(people)
         lst = unitlist.UnitList(idm.Chain(g.read, BASE), vt)
-        self.assertEqual(lst.read(), sorted(obj + 0x50 for _, obj in people))
-        fill(people[1:])
+        self.assertEqual(lst.read(), sorted(obj + 0x50 for obj in people.values()))
+        fill([4, 5, 6])
         self.assertEqual(len(lst.read()), 3)                               # who left is gone at once
-        fill(people[1:] + [(9, 0x76000000)])
+        fill([4, 5, 6, 9])
         self.assertEqual(len(lst.read()), 3)                               # one that is just being made waits for the next pass
-        fill(people[::-1])
-        self.assertIsNone(lst.read())                                      # not sorted: not the list
-        fill([(uid + 50, obj) for uid, obj in people])
-        self.assertIsNone(lst.read())                                      # the units say another id
+        fill(people, 301)
+        self.assertIsNone(lst.read())                                      # more than the game ever holds: not the list
+        g.put(people[3], at(0x58, (8, 77), (0x50, vt)))
+        g.put(people[4], at(0x58, (8, 4), (0x50, vt + 8)))
+        g.put(people[5], bytes(0x58))
+        self.assertIsNone(unitlist.UnitList(lst.chain, vt).read())         # other ids, another class, nothing there
+        for uid, obj in people.items():
+            g.put(obj, at(0x58, (8, uid), (0x50, vt)))
         fill(people)
         lst.read()
         lst.distrust()
@@ -199,6 +203,13 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(lst.read(), [])                                   # no level: nobody, and the next level starts anew
         g.set_level(True)
         self.assertEqual(len(lst.read()), 4)
+        self.assertEqual(unitlist.camera_address(lst.chain, idm.ROOT_RVA), 0)
+        root = bytearray(g.mem[G])
+        struct.pack_into("<Q", root, 0, cam)
+        g.put(G, root)
+        g.put(cam, at(0x3DC0, (0x3DB8, cam + 0x4000)))
+        g.put(cam + 0x4000, at(0x488, (0x480, cam + 0x5000)))
+        self.assertEqual(unitlist.camera_address(lst.chain, idm.ROOT_RVA), cam + 0x5950)
 
     def test_a_short_gap_keeps_the_names_and_a_stale_slot_does_not(self):
         now = [100.0]
