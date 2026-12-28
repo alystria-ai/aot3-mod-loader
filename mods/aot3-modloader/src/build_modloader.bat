@@ -5,9 +5,7 @@ call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build
 if errorlevel 1 exit /b 1
 cd /d "%~dp0"
 if not exist build mkdir build
-call "%~dp0build_version_res.bat" dinput8.dll "AOT3 Mod Loader" "AOT3 Mod Loader, loads the mods of Attack on Titan 3 (a game mod, not a Microsoft file)"
-if errorlevel 1 exit /b 1
-cl /nologo /LD /MT /Brepro /guard:cf /EHsc /O2 /W3 /Fobuild\ /Fe:build\dinput8.dll aot3_modloader.cpp build\version.res /link /Brepro /guard:cf /DEF:dinput8.def user32.lib kernel32.lib
+cl /nologo /LD /MT /EHsc /O2 /W3 /Fobuild\ /Fe:build\dinput8.dll aot3_modloader.cpp /link /DEF:dinput8.def user32.lib kernel32.lib
 if errorlevel 1 exit /b 1
 copy /y build\dinput8.dll ..\dinput8.dll >nul
 if errorlevel 1 exit /b 1
