@@ -179,7 +179,7 @@ units_wake = threading.Event()   # set when a scan found units, so memory_loop r
 WIDEN_CONE_DEG = (60.0, 90.0)     # pick_target: cones tried in turn when nobody is inside the narrow one
 DEMAND_PATHS = ("/state", "/characters", "/target")   # a GET of these means a consumer wants the state (/health is only a look at the part)
 ROUTES = {}                 # ("GET" or "POST", path) -> function(handler, query or body) -> (status, answer), filled by load_extension
-LOAD_HOLD_S = 3.0           # no player in memory for this long on a known build is a load
+PLAYER_HOLD_S = 3.0         # a pass that finds no player in a level keeps the player, the people and the Titans of the last good one this long
 
 
 def log(msg):
@@ -1137,8 +1137,16 @@ def take_list(h, pid, now):
     return True
 
 
+def keep_world(held, alive, now):
+    """True while a pass without a player keeps what the last good one gave (held: its player unit and time): a read that fails for a moment
+    empties nothing. Not on the title, in a load, when the game says that no level runs, or when nobody of the level is left (alive: the units
+    of this pass that may be used)."""
+    return bool(held and alive) and old_units.away is None and game_ids["status"].get("level") is not False and now - held[1] < PLAYER_HOLD_S
+
+
 def memory_loop():
     h, pid, mem_ok, saver, rep = None, None, False, None, None
+    held = None         # (the player unit, when) of the last pass that had one
     retry_at = 0.0
     while True:
         try:
@@ -1160,7 +1168,7 @@ def memory_loop():
                 continue
             if p != pid:
                 talk.game_gone()
-                h, pid = ms.open_game(), p
+                h, pid, held = ms.open_game(), p, None
                 proc.update(h=None, pid=None)
                 aimer.reset()
                 target_keeper.forget()   # a held unit address means nothing in another game process
@@ -1295,13 +1303,17 @@ def memory_loop():
                 with lock:
                     cam = camera_now()
                 player, chars, aim_now = compute_world(me, others, cam, aimer, time.time(), name_of)
+            held = (me, now) if me else held if keep_world(held, alive if confirmed else (), now) else None
             save = saver.read_state() if saver else None   # at most one small read a second, whatever this loop's pace
             with lock:
-                S.update(game=True, player=player, characters=chars, save=save, aim=aim_now)
-            gas = live_gas(h, rep, p, me_addr) if me else None
-            with lock:
-                S["gas"] = {"v": gas, "t": time.time()}
-            titans_pass(me if rep is None or rep.live is None or rep.live.titans == liveproof.OK else None)
+                S.update(game=True, save=save)
+                if me or not held:
+                    S.update(player=player, characters=chars, aim=aim_now)
+            if me or not held:
+                gas = live_gas(h, rep, p, me_addr) if me else None
+                with lock:
+                    S["gas"] = {"v": gas, "t": time.time()}
+            titans_pass(held[0] if held and (rep is None or rep.live is None or rep.live.titans == liveproof.OK) else None)
             ms.read_ahead(h, ())
             if not me:
                 reload_clock.arm(time.time(), "player gone")

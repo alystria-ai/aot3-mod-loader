@@ -418,6 +418,21 @@ class LoadTests(LevelCase):
             self.world.ticking.add(old[1])                   # and somebody new at the same place comes in without one
             self.wait(lambda: old[1] in ag.units["addrs"] and len(self.names()) == 3, 3.0)
 
+    def test_a_moment_without_the_player_empties_nothing_and_a_load_does_at_once(self):
+        old = self.first_level()
+        everybody = self.names()
+        self.world.units[old[0]] = False
+        time.sleep(0.8)
+        self.assertEqual(self.names(), everybody)
+        self.show("loading")
+        self.wait(lambda: not ag.S["player"], 1.0)
+        self.world.units[old[0]] = True
+        self.show("gameplay")
+        self.wait(self.names, 3.0)
+        with mock.patch.object(ag, "PLAYER_HOLD_S", 0.5):
+            self.world.units[old[0]] = False
+            self.wait(lambda: not ag.S["player"] and not ag.S["characters"], 2.0)      # gone for longer: nobody is made up
+
     def test_another_game_process_forgets_the_copies(self):
         self.first_level()
         self.to_title(0.4)
