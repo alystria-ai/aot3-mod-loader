@@ -31,7 +31,9 @@ sdev.install(comp)
 REAL_HEALTHY = comp.healthy
 
 NO_WINDOW = 0x08000000
-SLEEPER = "import time\nwhile True:\n    time.sleep(1)\n"
+# each of these parts writes a file when it runs, a quit sent before that would only meet a Python that is still starting
+UP = "import os\nopen('up-%d' % os.getpid(), 'w').close()\n"
+SLEEPER = UP + "import time\nwhile True:\n    time.sleep(1)\n"
 CRASHER = "import sys\nprint('Traceback: No module named lost_package')\nsys.exit(3)\n"
 # a part that starts a grandchild of its own (like the Gateway's llama-server) and writes the grandchild's pid into a file
 GRANDPARENT = ("import subprocess, sys, time\n"
@@ -115,6 +117,9 @@ class Base(unittest.TestCase):
                 return True
             time.sleep(0.1)
         self.fail("timed out waiting for %s. Supervisor log:\n%s" % (what, self.supervisor_log()))
+
+    def wait_up(self, count):
+        self.wait_for(lambda: len([n for n in os.listdir(self.work) if n.startswith("up-")]) >= count, what="%d parts to run" % count)
 
     def pidfile(self):
         try:
@@ -479,12 +484,12 @@ class InstalledModsTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------- the quit path of the parts
-POLITE = ("import atexit, time\n"
+POLITE = (UP + "import atexit, time\n"
           "atexit.register(lambda: open('polite.atexit', 'w').write('atexit'))\n"
           "try:\n    while True:\n        time.sleep(0.2)\n"
           "finally:\n    open('polite.finally', 'w').write('finally')\n")
 # a part that swallows the interrupt and carries on: it never quits, only the timeout ends it
-HUNG = "import time\nwhile True:\n    try:\n        time.sleep(0.2)\n    except KeyboardInterrupt:\n        pass\n"
+HUNG = UP + "import time\nwhile True:\n    try:\n        time.sleep(0.2)\n    except KeyboardInterrupt:\n        pass\n"
 TKPART = ("import tkinter as tk\n"
           "root = tk.Tk()\nroot.withdraw()\nroot.after(0, lambda: open('tk.running', 'w').close())\n"
           "try:\n    root.mainloop()\nfinally:\n    open('tk.finally', 'w').write('finally')\n")
@@ -555,7 +560,7 @@ class QuitPathTests(Base):
             self.wait_for(lambda: len(self.pidfile().get("children", {})) == 2, what="both parts to start")
             kids = dict(self.pidfile()["children"])
             starts = {n: comp.process_start(pid) for n, pid in kids.items()}
-            time.sleep(1.0)
+            self.wait_up(2)
             t0 = time.time()
             stop.set()
             t.join(timeout=20)
@@ -578,7 +583,7 @@ class QuitPathTests(Base):
         ps = {"gamestate": self.part("polite.py", port=8981), "overlay": self.part(port=8982), "brain": self.part(port=8983)}
         t, box = self.run_in_thread(game=game, ps=ps)
         self.wait_for(lambda: len(self.pidfile().get("children", {})) == 3, what="three parts to start")
-        time.sleep(1.0)
+        self.wait_up(3)
         kill(g)
         t.join(timeout=20)
         self.assertEqual(box.get("rc"), 0)
