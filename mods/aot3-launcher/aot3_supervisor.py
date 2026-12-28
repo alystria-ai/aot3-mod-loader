@@ -126,7 +126,9 @@ CLEAR_ENV = ("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP")
 # numpy's OpenBLAS starts one thread per CPU core (up to 24) with a 32 MB buffer each the moment numpy is imported. No part does
 # big matrix maths, so one thread is enough: on a 32 thread PC that is 775 MB less committed memory and 23 fewer threads in every
 # part that imports numpy (Game State, the voice server). A value the player set himself is kept.
-PART_ENV_DEFAULTS = {"OPENBLAS_NUM_THREADS": "1"}
+# A part writes into its log through a pipe, which Python would encode in the code page of the PC: one line that names a folder with a
+# letter the code page does not have (the Windows user name) then ends the part. UTF-8 holds every letter.
+PART_ENV_DEFAULTS = {"OPENBLAS_NUM_THREADS": "1", "PYTHONIOENCODING": "utf-8:backslashreplace"}
 BACKOFF = [2, 5, 15, 30, 60]
 PART_POLL = 5.0          # seconds between looks at the parts
 GAME_POLL = 1.0          # seconds between looks at the game (only with --game-pid), so a game exit is seen quickly

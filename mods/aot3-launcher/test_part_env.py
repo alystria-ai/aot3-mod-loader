@@ -36,3 +36,13 @@ class PartEnvTests(unittest.TestCase):
             self.assertEqual(proc.wait(timeout=30), 0)
         with open(os.path.join(self.work, "env.json")) as f:
             self.assertEqual(json.load(f), ["1", None, True, 0, 1], "the certificates of Windows are read at the first https request, not before")
+
+    def test_a_part_may_print_a_name_that_the_code_page_does_not_have(self):
+        with open(os.path.join(self.work, "say.py"), "w") as f:
+            f.write("print('Jos\\u00e9 \\u591c')\n")
+        env = {k: v for k, v in os.environ.items() if k.upper() not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(comp, "LOGS", self.work):
+            proc = comp.spawn("saypart", {"cmd": [sys.executable, "say.py"], "cwd": self.work}, clean=False)
+            self.assertEqual(proc.wait(timeout=30), 0)
+        with open(os.path.join(self.work, "saypart.log"), encoding="utf-8", errors="replace") as f:
+            self.assertIn("Jos\u00e9 \u591c", f.read())
