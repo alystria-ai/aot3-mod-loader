@@ -56,6 +56,10 @@ SLOTS_OFS, SLOTS = 0x590, 700            # T + 0x590 + slot * 8, the game checks
 UNIT_SLOT_OFS = 0x3E8                    # unit pool record: i32 actor slot
 A_KIND, A_VOICE, A_NAME, A_VOICE2 = 0x44, 0x46, 0x4C, 0x4E
 A_POS = 0x60
+A_HP = 0xC4                              # i32 the full health, i32 the health now
+A_SQUAD = 0x5E                           # u8, the soldier's row in the squad roster of the save, 0xff for everybody else
+SCOUT_ID = 83                            # the name id of every soldier of the squad
+SQUAD, SQUAD_ROW, SQUAD_ROWS = 0x90220, 0x30, 100      # the roster in the save root: u16 first name at +0x1a, u16 surname at +0x1c
 ACTOR_READ = 0x80                        # bytes read per actor
 ACTOR_AHEAD = 0xD8                       # up to the active mark a Titan is asked for (memstate.TITAN_ACTIVE_OFF)
 PLAYER_NAME_ID = 146                     # "{{hero_firstname:0}}"
@@ -113,6 +117,7 @@ class NameTable:
         self.named = {int(i) for i in doc.get("named") or [] if isinstance(i, int)}
         self.titans = {int(i) for i in doc.get("titans") or [] if isinstance(i, int)}
         self.special = {int(i) for i in doc.get("special") or [] if isinstance(i, int)}
+        self.squad = [doc.get(k) if isinstance(doc.get(k), list) else [] for k in ("squad_first", "squad_last")]
         self.ok = bool(self.labels)
         self.source = "stock"       # "stock" (name_ids.json) or where the labels were read from instead (with_labels)
 
@@ -131,7 +136,7 @@ class NameTable:
         out = NameTable.__new__(NameTable)
         out.labels = {int(k): v for k, v in labels.items() if isinstance(v, str) and v.strip()}
         out.named, out.titans, out.special = set(self.named), set(self.titans), set(self.special)
-        out.ok = bool(out.labels)
+        out.ok, out.squad = bool(out.labels), self.squad
         out.source = source
         return out
 
@@ -242,7 +247,20 @@ class Chain:
         if not b or len(b) < ACTOR_READ:
             return None
         kind, voice, _a, _b, name_id, voice2 = struct.unpack_from("<6H", b, A_KIND)
-        return {"name_id": name_id, "voice_id": voice, "kind_id": kind, "voice2_id": voice2, "pos": struct.unpack_from("<3f", b, A_POS)}
+        return {"name_id": name_id, "voice_id": voice, "kind_id": kind, "voice2_id": voice2, "pos": struct.unpack_from("<3f", b, A_POS), "squad": b[A_SQUAD]}
+
+    def health(self, slot):
+        """How much of the full health the actor in a slot has, 0 to 1, or None."""
+        table = self.table()
+        b = self.read(self.q(table + SLOTS_OFS + slot * 8) + A_HP, 8) if table else None
+        full, now = struct.unpack("<2i", b) if b and len(b) == 8 else (0, 0)
+        return round(now / full, 2) if 0 < full <= 100000 and 0 <= now <= full else None
+
+    def squad_ids(self, row):
+        """(first name, surname) of a soldier in the squad roster, as positions in the game's two name tables, or None."""
+        g = self.q(self.base + ROOT_RVA)
+        b = self.read(g + SQUAD + row * SQUAD_ROW + 0x1A, 4) if g and row < SQUAD_ROWS else None
+        return struct.unpack("<2H", b) if b and len(b) == 4 else None
 
     def unit_slot(self, unit_addr):
         b = self.read(unit_addr + UNIT_SLOT_OFS, 4)
@@ -390,6 +408,13 @@ class IdentityReader:
             return None, "no actor at the unit's place" if not near else "more than one actor at the unit's place"
         return dict(self.identity(*near[0]), by_position=True), None
 
+    def squad_name(self, act):
+        """The name the game shows over a soldier of the player's squad ("Helga Ende"), or None. Not in a game version
+        the mods were not made for, where the save may lie elsewhere."""
+        ids = self.chain.squad_ids(act["squad"]) if self.live is None and act["name_id"] == SCOUT_ID and act.get("squad", 255) < SQUAD_ROWS else None
+        names = [t[i] if i < len(t) else "" for i, t in zip(ids, self.names.squad)] if ids else []
+        return " ".join(names) if names and all(names) else None
+
     def identity(self, slot, act, match_cm):
         nid = act["name_id"]
         d = self.names.describe(nid)
@@ -398,4 +423,4 @@ class IdentityReader:
         gender = self.kinds.gender(act["kind_id"]) if d["kind"] in GENDER_FOR_KINDS or nid in LATER_CAST else None
         return {"slot": slot, "name_id": nid, "kind": d["kind"], "name": d["name"], "cast": d["cast"], "label": d["label"],
                 "voice_id": act["voice_id"] if d["cast"] else None, "kind_id": act["kind_id"], "voice2_id": act["voice2_id"],
-                "gender": gender, "match_cm": round(match_cm, 2), "player": d["kind"] == "player"}
+                "gender": gender, "match_cm": round(match_cm, 2), "player": d["kind"] == "player", "squad_name": self.squad_name(act)}

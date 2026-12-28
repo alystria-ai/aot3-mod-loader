@@ -78,7 +78,7 @@ class ScreenKindPureTests(unittest.TestCase):
         ((3, 36), 0, 1, "pause_menu"), ((3, 36, 42), 0, 1, "message_box"), ((3, 38), 0, 1, "info_menu"),
         ((3, 7), 0, 1, "dialogue"), ((3, 36, 53), 0, 1, "options"),
         ((3, 22), 0, 1, "sortie_menu"), ((3, 22, 38), 0, 1, "info_menu"),   # the sortie screen, seen in L40 and L42
-        ((3, 54), 0, 1, "mission_report"), ((3, 69), 0, 1, "return_scene"), ((3, 41), 0, 1, "tutorial"),   # seen in L44
+        ((3, 54), 0, 1, "mission_report"), ((3, 70), 0, 1, "mission_report"), ((3, 69), 0, 1, "return_scene"), ((3, 41), 0, 1, "tutorial"),   # seen in L44
     ]
 
     def test_every_kind_seen_live(self):

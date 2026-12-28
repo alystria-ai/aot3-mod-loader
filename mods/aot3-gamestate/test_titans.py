@@ -85,7 +85,21 @@ class TitanReaderTests(unittest.TestCase):
         """L629: the Titans far off sat on round spawn numbers with +0xd4 at 0, only the active ones (1.0) walked."""
         m = fake_game([(PLAYER_KIND, ME), (TITAN_KIND, (10000.0, 0.0, 111000.0), False), (TITAN_KIND, (10000.0, 0.0, 113000.0))])
         rd = ms.TitanReader(identity.Chain(m.read, BASE), kinds=self.kinds)
-        self.assertEqual(rd.read(ME), {"count": 1, "nearest_m": 30.0, "within_m": ms.TITAN_RADIUS_M})
+        self.assertEqual(rd.read(ME), {"count": 1, "nearest_m": 30.0, "within_m": ms.TITAN_RADIUS_M, "downed": 0})
+
+    def test_a_killed_titan_counts_once_and_its_body_is_no_titan_near(self):
+        """A ride of 28 Dec: the health went from 125 to 1 and the actor stayed for 17 s."""
+        def look(hp):
+            raw = bytearray(0x100)
+            struct.pack_into("<H", raw, identity.A_KIND, TITAN_KIND)
+            struct.pack_into("<3f", raw, identity.A_POS, 10000.0, 0.0, 111000.0)
+            struct.pack_into("<i", raw, ms.TITAN_HP_OFF, hp)
+            struct.pack_into("<f", raw, ms.TITAN_ACTIVE_OFF, 1.0)
+            rd.chain = identity.Chain(fake_game([(PLAYER_KIND, ME), (TITAN_KIND, raw)]).read, BASE)
+            got = rd.read(ME)
+            return got["count"], got["downed"]
+        rd = ms.TitanReader(None, kinds=self.kinds)
+        self.assertEqual([look(hp) for hp in (1, 125, 1, 1)], [(0, 0), (1, 0), (0, 1), (0, 1)])
 
     def test_on(self):
         self.assertTrue(ms.TITANS_ON)

@@ -26,7 +26,8 @@ HTTP API on 127.0.0.1:8797 (JSON):
                                    and "voice_id", plus "gender" ("male", "female" or null, only for a generic, unknown or named person and the later cast,
                                    from the actor's kind id), "kind_id" and "voice2_id", and "actor_slot" (the unit's place
                                    in the game's actor table, the same for one person while the level lives, which AI Companions
-                                   keeps a made up name by). /state also has "identity": whether the
+                                   keeps a made up name by), and "squad_name" (the name the game shows over a
+                                   soldier of the player's squad, else null). /state also has "identity": whether the
                                    names from the game are on and why not
   GET  /target?max_m=8&max_deg=32  the character the player faces, else the widest sensible pick within max_m ("fallback": true,
                                    "pick" widened or closest), null only when nobody is within max_m. Plus "aim"
@@ -851,6 +852,8 @@ def identity_pass(reader, me_addr, me, others, now=None):
         units_in = [(a, r[0], False) for a, r in others] + ([(me_addr, me[0], True)] if me else [])
         ids = reader.read(units_in)
         st = dict(reader.status, on=True, why=None)
+        mine = ids.get(me_addr) if me and reader.live is None else None
+        game_ids["player_hp"] = (reader.chain.health(mine["slot"]) if mine else None, time.time())
         game_ids.update(by_unit=ids, status=st)
         key = (st["identified"], st["units"], tuple(st.get("unknown_ids") or ()))
         now = time.time() if now is None else now
@@ -1460,10 +1463,11 @@ def titans_pass(me, now=None):
     ident = game_ids.get("reader")
     v = None
     try:
-        if ident is not None and me:
+        if ident is not None:           # also without the player: a Titan that falls meanwhile still counts
             if _titans["for"] is not ident:
                 _titans.update(reader=memstate.TitanReader(ident.chain), **{"for": ident})
-            v = _titans["reader"].read(list(me[0]))
+            v = _titans["reader"].read(list(me[0]) if me else None)
+            v = v if me else None
     except Exception as exc:
         S["errors"].append("titans: %s" % exc)
     with lock:
@@ -1592,7 +1596,7 @@ def screen_live(kind_fields, mission, marker_cm, player, now):
     """The fields of the level that sit in `screen` beside the screen kind, all from game memory and the game's data: "objective" (the task of
     the mission text), "quest_title", "distance_m" (the marker minus the player), "last_line" (the newest subtitle while it is on screen) with
     "last_line_age_s", "last_line_sound", "last_line_kind" and "last_line_speaker" (always null: the shipped data has no speaker for a sound
-    id), "gas" (0 to 1) and "player_hp" (always null: the hp of the player is not found), all set only while the screen shows a level
+    id), "gas" (0 to 1) and "player_hp" (0 to 1), all set only while the screen shows a level
     (gameplay or dialogue), on a menu, the title or a load they are null. "location" (the name of the stage, or null) is told on every
     screen where a level is loaded (a pause menu too), see take_stage.
     Returns (fields, stage): stage is memstate.area() of the stage byte, or None."""
@@ -1615,13 +1619,16 @@ def screen_live(kind_fields, mission, marker_cm, player, now):
     last = subs.get("last")
     if last and subs.get("t") is not None and 0 <= now - subs["t"] <= LINE_SHOW_S:
         out.update(last_line=last["text"], last_line_age_s=round(now - subs["t"], 1), last_line_sound=last["sound"], last_line_kind=last["kind"])
+    hp, at = game_ids.get("player_hp") or (None, 0.0)
+    if hp is not None and now - at <= GAS_FRESH_S:
+        out["player_hp"] = hp
     if gas.get("v") is not None and gas.get("t") is not None and now - gas["t"] <= GAS_FRESH_S:
         out["gas"] = gas["v"]
     return out, stage
 
 
 def titans_field(now=None):
-    """/state "titans": {"count", "nearest_m", "within_m"} of the last fresh Titan reading, None when there is none."""
+    """/state "titans": {"count", "nearest_m", "within_m", "downed" (killed since the level began)} of the last fresh Titan reading, None when there is none."""
     now = time.time() if now is None else now
     with lock:
         t = dict(S["titans"])
@@ -1834,7 +1841,7 @@ def snapshot():
             chars.append(dict(c, name=n, person=person_of(n) if g.get("kind") != "titan" else False, stature_m=None, manual=u in manual,
                               id_source=src, name_id=g.get("name_id"), game_label=g.get("label"), game_kind=g.get("kind"),
                               cast=g.get("cast"), voice_id=g.get("voice_id"), gender=g.get("gender"), kind_id=g.get("kind_id"),
-                              voice2_id=g.get("voice2_id"), actor_slot=g.get("slot")))
+                              voice2_id=g.get("voice2_id"), actor_slot=g.get("slot"), squad_name=g.get("squad_name")))
         out = {"version": VERSION, "game": S["game"], "time": now, "screen": screen,
                "player": dict(S["player"]), "characters": chars, "lines": list(S["lines"]),
                "time_scale": time_scale, "camera_yaw_deg": S["camera_yaw_deg"], "build": S.get("build"), "exe": S.get("exe"), "errors": list(S["errors"])[-5:],

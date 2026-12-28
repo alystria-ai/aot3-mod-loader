@@ -939,8 +939,11 @@ class GasTests(KindCase):
         ag.update_kind()
         with ag.lock:
             ag.S["gas"] = {"v": 0.7991, "t": time.time()}
-        scr = ag.snapshot()["screen"]
-        self.assertEqual((scr["gas"], scr["player_hp"]), (0.7991, None), "the hp of the player is not found, so it is null")
+        with mock.patch.dict(ag.game_ids, {"player_hp": (0.75, time.time())}):
+            scr = ag.snapshot()["screen"]
+        self.assertEqual((scr["gas"], scr["player_hp"]), (0.7991, 0.75))
+        with mock.patch.dict(ag.game_ids, {"player_hp": (0.75, time.time() - ag.GAS_FRESH_S - 1)}):
+            self.assertIsNone(ag.snapshot()["screen"]["player_hp"], "old")
         with ag.lock:
             ag.S["gas"] = {"v": 0.7991, "t": time.time() - ag.GAS_FRESH_S - 1}
         self.assertIsNone(ag.snapshot()["screen"]["gas"])

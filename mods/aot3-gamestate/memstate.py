@@ -137,7 +137,7 @@ STATE_NAMES = {
 INGAME = 3
 TOP_KIND = {1: "opening", 74: "opening", 2: "title", 53: "options", 42: "message_box", 36: "pause_menu", 38: "info_menu",
             7: "dialogue", 46: "loading", 4: "loading", 22: "sortie_menu",   # 22: the sortie talk and deploy screen
-            54: "mission_report", 69: "return_scene", 41: "tutorial"}   # The report after a sortie, the return after a failed one, a tutorial popup
+            54: "mission_report", 47: "mission_report", 70: "mission_report", 69: "return_scene", 41: "tutorial"}   # The report after a sortie (47 Result and 70 MissionResult by their names), the return after a failed one, a tutorial popup
 
 # The game's own moments: the exe has the states Gift, Dining and Camping. Their ids were read OFFLINE from the exe,
 # not seen on the stack: every state class has a function returning its name (lea rax, "CGameStateGift"; ret) and sits in a vtable whose slot 1
@@ -548,6 +548,7 @@ def read_gas(read, unit):
 # 600), +0x00 the spawn point, +0x10 a live copy of the position on active actors only.
 TITANS_ON = True           # Game State publishes "titans" in /state (False: never read)
 TITAN_RADIUS_M = 80.0      # a Titan further away than this does not count as "near"
+TITAN_HP_OFF = 0xC8        # i32, the health now, 12 bytes before TITAN_ACTIVE_OFF
 TITAN_ACTIVE_OFF = 0xD4    # f32, 1.0 while the actor is active (spawned and moving), 0 on a Titan that waits at its spawn point
 TITAN_KINDS_FILE = "titan_kinds.json"
 
@@ -594,6 +595,17 @@ class TitanReader:
         self.chain = chain
         self.kinds = load_titan_kinds() if kinds is None else set(kinds)
         self.radius_m = radius_m
+        self.level, self.alive, self.downed = None, set(), 0
+
+    def health(self, table, actor, now):
+        """Counts a Titan whose health falls to 1, that is what the game leaves a killed one with until its body is gone (about 17 s)."""
+        if table != self.level:
+            self.level, self.alive, self.downed = table, set(), 0
+        if now > 1:
+            self.alive.add(actor)
+        elif actor in self.alive:
+            self.alive.discard(actor)
+            self.downed += 1
 
     def read(self, player_cm):
         try:
@@ -608,9 +620,11 @@ class TitanReader:
                 a = self.chain.actor(p) if p else None
                 if a is None or a["kind_id"] not in self.kinds:
                     continue
-                b = self.chain.read(p + TITAN_ACTIVE_OFF, 4)       # one more small read, for Titan kinds only
-                a["active"] = bool(b and len(b) == 4 and struct.unpack("<f", b)[0] == 1.0)
+                b = self.chain.read(p + TITAN_HP_OFF, 16)       # one more small read, for Titan kinds only
+                now, active = (struct.unpack_from("<i", b)[0], struct.unpack_from("<f", b, 12)[0]) if b and len(b) == 16 else (0, 0.0)
+                self.health(table, p, now)
+                a["active"] = active == 1.0 and now != 1
                 acts.append(a)
-            return titans_near(acts, player_cm, self.kinds, self.radius_m)
+            return dict(titans_near(acts, player_cm, self.kinds, self.radius_m), downed=self.downed)
         except Exception:
             return None

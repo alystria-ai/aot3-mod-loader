@@ -117,6 +117,25 @@ def table():
     return idm.NameTable.load()
 
 
+class SquadTests(unittest.TestCase):
+    """The soldiers of the player's squad (all name id 83) and the health, bytes of a ride outside the Walls."""
+
+    def test_a_soldier_of_the_squad_has_the_name_the_game_shows_and_the_player_a_health(self):
+        spots = {i: (i * 1000.0, 0.0, 100000.0) for i in range(4)}
+        g = FakeGame({0: (107, 109, 83, 208, spots[0]), 1: (106, 49, 83, 225, spots[1]), 2: (200, 0, 83, 0, spots[2]), 3: (100, 37, 146, 0xFFFF, spots[3])})
+        for slot, row in ((0, 1), (1, 0), (2, 0xFF)):
+            g.poke(ACTOR_AT + slot * 0xCE0 + idm.A_SQUAD, "<B", row)
+        for row, ids in ((0, (0, 1)), (1, (2, 0))):
+            g.put(G + idm.SQUAD + row * idm.SQUAD_ROW + 0x1A, struct.pack("<2H", *ids))
+        g.put(ACTOR_AT + 3 * 0xCE0 + idm.A_HP, struct.pack("<2i", 1000, 750))
+        names = table()
+        names.squad = [["Bruno", "", "Helga"], ["Ende", "Vogt"]]
+        r = reader_for(g, names=names)
+        got = r.read(g.unit_list(3))
+        self.assertEqual([got[g.units[s]]["squad_name"] for s in range(4)], ["Helga Ende", "Bruno Vogt", None, None])
+        self.assertEqual((r.chain.health(3), r.chain.health(9)), (0.75, None))
+
+
 # ---------------------------------------------------------------- the name table
 class NameTableTests(unittest.TestCase):
 
