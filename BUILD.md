@@ -2,7 +2,7 @@
 
 ## The three DLLs
 
-You need Windows and Visual Studio 2022 Community with the C++ tools. With another edition, change the path of `vcvars64.bat` in the `.bat` files. Then run:
+You need Windows and Visual Studio 2022 Community with the C++ tools. With another edition, change the path of `vcvars64.bat` in the `.bat` files. Each DLL gets its name and its version from `aot3-modloader\src\version.rc` and the mod's `release.json`, so rebuild a DLL after its mod's version changed. The same sources and the same Visual Studio give the same bytes. Then run:
 
 | Run | Makes |
 |---|---|

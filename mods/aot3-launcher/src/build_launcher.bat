@@ -4,7 +4,9 @@ call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build
 if errorlevel 1 exit /b 1
 cd /d "%~dp0"
 if not exist build mkdir build
-cl /nologo /LD /MT /O2 /W3 /GS /Fobuild\ /Fe:build\aot3_launcher.dll aot_launcher.c kernel32.lib /link /DYNAMICBASE /NXCOMPAT
+call "%~dp0..\..\aot3-modloader\src\version_res.bat" aot3_launcher.dll "AOT3 Mod Loader" "AOT3 Launcher, starts the AOT3 mods together with the game"
+if errorlevel 1 exit /b 1
+cl /nologo /LD /MT /Brepro /guard:cf /O2 /W3 /GS /Fobuild\ /Fe:build\aot3_launcher.dll aot_launcher.c kernel32.lib build\version.res /link /Brepro /guard:cf /DYNAMICBASE /NXCOMPAT
 if errorlevel 1 exit /b 1
 copy /y build\aot3_launcher.dll ..\aot3_launcher.dll >nul
 if errorlevel 1 exit /b 1
