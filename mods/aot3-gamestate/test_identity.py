@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 import aot3_gamestate as ag  # noqa: E402
 import aot3_gamestate_dev as gsdev  # noqa: E402  the developers' test control, not in any download
 import identity as idm  # noqa: E402
+import unitlist  # noqa: E402
 import savestate as ss  # noqa: E402
 
 _TEST_LOG_DIR = tempfile.mkdtemp(prefix="aot3-gs-identity-test-logs-")
@@ -159,6 +160,45 @@ class NameTableTests(unittest.TestCase):
 
 # ---------------------------------------------------------------- the chain in a fake process
 class ChainTests(unittest.TestCase):
+
+    def test_the_games_own_list_of_units_is_taken_whole_or_not_at_all(self):
+        g, vt = FakeGame(), 0x7FF612345678
+        scene, units, engine, manager, rows = R, 0x71000000, 0x72000000, 0x73000000, 0x74000000
+
+        def at(size, *qwords):
+            b = bytearray(size)
+            for ofs, v in qwords:
+                struct.pack_into("<Q", b, ofs, v)
+            return b
+
+        def fill(objects):
+            g.put(manager, at(0x3B8, (0x3A0, len(objects)), (0x3B0, rows)))
+            g.put(rows, b"".join(struct.pack("<IIQ", uid, 0, obj) for uid, obj in objects))
+        people = [(3 + i, 0x75000000 - i * 0x600) for i in range(4)]       # the ids rise, the addresses need not
+        for uid, obj in people:
+            g.put(obj, at(0x58, (8, uid), (0x50, vt)))
+        g.put(scene, at(0xB8, (idm.TABLE_OFS, T), (0xB0, units)))
+        g.put(units, at(0x1A10, (0x1A08, engine)))
+        g.put(engine, at(0x10, (8, manager)))
+        fill(people)
+        lst = unitlist.UnitList(idm.Chain(g.read, BASE), vt)
+        self.assertEqual(lst.read(), sorted(obj + 0x50 for _, obj in people))
+        fill(people[1:])
+        self.assertEqual(len(lst.read()), 3)                               # who left is gone at once
+        fill(people[1:] + [(9, 0x76000000)])
+        self.assertEqual(len(lst.read()), 3)                               # one that is just being made waits for the next pass
+        fill(people[::-1])
+        self.assertIsNone(lst.read())                                      # not sorted: not the list
+        fill([(uid + 50, obj) for uid, obj in people])
+        self.assertIsNone(lst.read())                                      # the units say another id
+        fill(people)
+        lst.read()
+        lst.distrust()
+        self.assertIsNone(lst.read())
+        g.set_level(False)
+        self.assertEqual(lst.read(), [])                                   # no level: nobody, and the next level starts anew
+        g.set_level(True)
+        self.assertEqual(len(lst.read()), 4)
 
     def test_a_short_gap_keeps_the_names_and_a_stale_slot_does_not(self):
         now = [100.0]

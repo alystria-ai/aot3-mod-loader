@@ -194,20 +194,36 @@ class Chain:
         b = self.read(a, 8) if a else None
         return struct.unpack("<Q", b)[0] if b and len(b) == 8 else 0
 
-    def table(self):
-        """Address of the actor table T, or 0 when the game is not in a level (title, loading) or the chain does not hold."""
-        g = self.q(self.base + ROOT_RVA)
-        if not g:
+    def scene(self):
+        """Address of the scene of the level that runs. None when the game says that no level is loaded (title, loading), 0 when the chain
+        does not hold."""
+        raw = self.read(self.base + ROOT_RVA, 8)
+        if not raw or len(raw) < 8:
             return 0
-        n, arr = self.q(g + STACK_COUNT), self.q(g + STACK_ARRAY)
-        if not n or not arr or n > STACK_MAX:
+        g = struct.unpack("<Q", raw)[0]
+        if not g:
+            return None
+        head = self.read(g + STACK_COUNT, 8)
+        arr = self.q(g + STACK_ARRAY)
+        if not head or len(head) < 8:
+            return 0
+        n = struct.unpack("<Q", head)[0]
+        if n == 0:
+            return None
+        if not arr or n > STACK_MAX:
             return 0
         e = arr + (n - 1) * 16
         flag = self.read(e + 9, 1)
-        if not flag or len(flag) != 1 or flag[0] == 0:
+        if not flag or len(flag) != 1:
             return 0
+        if flag[0] == 0:
+            return None
         p = self.q(e)
-        r = self.q(self.q(p + 0x10)) if p else 0
+        return self.q(self.q(p + 0x10)) if p else 0
+
+    def table(self):
+        """Address of the actor table T, or 0 when the game is not in a level (title, loading) or the chain does not hold."""
+        r = self.scene()
         return self.q(r + TABLE_OFS) if r else 0
 
     def slots(self, table):

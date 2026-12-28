@@ -75,6 +75,7 @@ import gamespeed  # noqa: E402  the speed of the game world (slow motion)
 import talkpause  # noqa: E402  the game's pause menu while the player talks (POST /pause, /resume)
 import exeguard  # noqa: E402  patch spot check of AOT3.exe: a patched exe keeps what its patch did not touch
 import liveproof  # noqa: E402  another game version: the unit fields are confirmed in the running game before they are used
+import unitlist  # noqa: E402  who is in the level, from the game's own list of units
 import oldunits  # noqa: E402  the units of a level that is over, told apart from the living ones
 import identity  # noqa: E402  who each unit is, from the game's own actor table (the name id the game itself uses)
 import namelayer  # noqa: E402  the names a file mod puts in the game's name table (read through the Mod Loader's file layering)
@@ -958,7 +959,9 @@ def start_game(h, p, first=True):
     saver = make_save_reader(h, rep, full)
     screen_mem["reader"] = make_screen_reader(h, rep, full)
     speed_mem["reader"] = gamespeed.SpeedReader(lambda addr, size: ms.read(h, addr, size), aot_mem._exe_base(h)) if full and rep.has("speed") else None
-    make_identity_reader(h, rep, mem_ok, p)
+    ident = make_identity_reader(h, rep, mem_ok, p)
+    unit_list.update(reader=unitlist.UnitList(identity.Chain(read_unit(h), ident.chain.base), ident.chain.base + aot_mem.FULL_UNIT_VT_RVA) if ident else None,
+                     rules=False, seen=0.0, alone=None, logged=None)
     set_names_session(process_key(p) if mem_ok else None)
     with lock:
         S["build"] = {"sha256": rep.sha256, "supported": mem_ok, "label": rep.label, "save_root": saver is not None,
@@ -1034,21 +1037,24 @@ def read_unit(h):
     return lambda addr, size: ms.read(h, addr, size)
 
 
-def sort_old_units(h, me, me_addr, others, now):
+def sort_old_units(h, me, me_addr, others, now, listed=False):
     """What the title and the loads leave behind (oldunits.py), once per pass of memory_loop. Returns the other units without the ones of the
     level before.
     While a title or a load shows: the units that are still readable are copied. The pool stays as it is, an empty one would start scans.
     When the level shows and no unit has the player sign: the pool is the old one. It is dropped and the search for a new level starts at
     once, as if the old units had gone away by themselves. With a player in the pool only the old ones among the others are dropped.
-    In the level: a unit that rests while the game runs is dead and leaves the pool, one put aside that changes lives after all and comes back."""
+    In the level: a unit that rests while the game runs is dead and leaves the pool, one put aside that changes lives after all and comes back.
+    listed: the pool is the game's own list, which holds nobody of the level before. Only the last rule is left."""
+    if listed:
+        old_units.shown = False
     if old_units.away is None and not old_units.shown and not old_units.copies and not old_units.back and not (me is not None and others):
         return others
     read = read_unit(h)
-    if me is None and others:
+    if me is None and others and not listed:
         old_units.put_aside(read, [a for a, _ in others], now)
     if old_units.away is not None:
         return others
-    if old_units.shown or (me is None and others and old_units.copies and all(old_units.is_old(read, a) for a, _ in others)):
+    if old_units.shown or (not listed and me is None and others and old_units.copies and all(old_units.is_old(read, a) for a, _ in others)):
         old_units.shown = False
         no_player.reset()
         if me is None and others:
@@ -1082,6 +1088,53 @@ def sort_old_units(h, me, me_addr, others, now):
                 log("%d units that were put aside move again and are back in the pool (now %d)" % (len(new), len(units["addrs"])))
                 units_wake.set()
     return others
+
+
+# The game's own list of units (unitlist.py). While it can be read nothing searches the game's memory for them. rules: the pool is the list now,
+# seen: when the list last held somebody, logged: the last thing said about it.
+unit_list = {"reader": None, "rules": False, "seen": 0.0, "alone": None, "logged": None}
+LIST_HOLD_S = 3.0           # an empty list, or one that cannot be read, keeps the units it gave this long (a load, the game writing it),
+#                             and an empty one beside a level that shows is believed this long (alone: since when)
+
+
+def take_list(h, pid, now):
+    """The pool of this pass from the game's own list of units. False: the search has to find the units, because the list cannot be read, or
+    because a level shows and the list holds nobody for LIST_HOLD_S. On the title and in a load an empty list is the truth."""
+    reader = unit_list["reader"]
+    got = reader.read() if reader is not None else None
+    if got:
+        unit_list["seen"] = now
+    elif unit_list["rules"] and now - unit_list["seen"] < LIST_HOLD_S:
+        return True
+    if got or (screen_mem["reader"] is not None and screen_last["kind"] not in memstate.LEVEL_SCREENS):
+        unit_list["alone"] = None
+    elif got is not None:
+        unit_list["alone"] = unit_list["alone"] or now
+        if now - unit_list["alone"] >= LIST_HOLD_S:
+            got = None
+    why = "read" if got else "empty" if got is not None else "not read"
+    if reader is not None and why != unit_list["logged"]:
+        unit_list["logged"] = why
+        log("the game's own list of units: %s" % ("%d units" % len(got) if got else "nobody, no level shows" if got is not None else "it says nothing, the search looks for them"))
+    if got is None:
+        unit_list["rules"] = False
+        return False
+    read = read_unit(h)
+    pool = [a for a in got if not old_units.is_old(read, a)]
+    with lock:
+        before = units["addrs"]
+        if pool != before or not unit_list["rules"]:
+            units.update(addrs=pool, vt=reader.vtable, pid=pid, whole_due=None, quick=False, scan_now=False, empty_since=None)
+            if pool:
+                units.update(hint=pool, hint_n=len(pool), spots=remember_spot([list(x) for x in units.get("spots") or []], pool))
+    if not unit_list["rules"]:
+        unit_list["rules"] = True
+        cancel_scan("the game's own list of units says who is there")
+    if pool and not before:
+        reload_clock.mark("units", now, scan_ms=0, mode="list")
+    if pool:
+        restore_names(pool)
+    return True
 
 
 def memory_loop():
@@ -1137,7 +1190,10 @@ def memory_loop():
             ms.read_ahead(h, ())    # after an error in the pass before
             units_wake.clear()      # a scan that finishes from here on cuts this pass's sleep short
             now = time.time()
-            if not units["addrs"]:
+            listed = take_list(h, pid, now)
+            if listed:
+                pass        # nothing to search for
+            elif not units["addrs"]:
                 # No units (a load, the first scan of a game process): a whole scan runs beside this loop, and meanwhile a cheap scan of
                 # the memory near where the pool stood last time runs on every pass, because a pool that lands there is found within
                 # milliseconds of its birth instead of when the whole scan comes round to it. A long empty stretch (a title screen) backs off.
@@ -1189,7 +1245,7 @@ def memory_loop():
                     else:
                         others.append((a, r))
             pool_died = False
-            if len(alive) < len(pool):
+            if len(alive) < len(pool) and not listed:
                 with lock:
                     if units["addrs"] is pool:
                         if not alive:
@@ -1210,13 +1266,13 @@ def memory_loop():
                 # a scan that was reading when the level went away (the whole scan a loading card asked for ran 11 s over the old pool in L34)
                 # can only see the old level; the empty passes start a fresh one right away
                 cancel_scan("the unit pool is gone, a load is going on")
-            if alive and stale.update(pool_signature(me_addr, me, others), now):
+            if alive and not listed and stale.update(pool_signature(me_addr, me, others), now):
                 with lock:      # nothing moved for minutes: the pool may be a dead copy, look at the whole game once
                     if units["addrs"] is pool and units.get("whole_due") is None:
                         units["whole_due"] = now
                         units["quick"] = False
                 log("unit pool did not change for %.0f s, a whole scan checks that it is the live one" % stale.last_step_s)
-            others = sort_old_units(h, me, me_addr, others, now)
+            others = sort_old_units(h, me, me_addr, others, now, listed)
             if old_units.away is not None or (alive and not units["addrs"]):
                 pass        # a title or a load shows, there is no player to look for, or the pool was just dropped: the search runs already
             elif no_player.update("no player" if alive and me is None else None, now):
@@ -1224,6 +1280,9 @@ def memory_loop():
                     if units["addrs"] is pool and units.get("whole_due") is None:
                         units["whole_due"] = now
                         units["quick"] = False
+                if listed:
+                    unit_list["reader"].distrust()
+                    unit_list["seen"] = 0.0
                 log("the pool of %d units has no player for %.0f s, a whole scan looks for it" % (len(alive), no_player.last_step_s))
             player, chars, aim_now = {}, [], None
             me, others = confirm_units(h, rep, p, me_addr, me, others, signed=len(alive) - len(others))      # as they are, except in another game version
