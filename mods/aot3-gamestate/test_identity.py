@@ -133,7 +133,7 @@ class SquadTests(unittest.TestCase):
         r = reader_for(g, names=names)
         got = r.read(g.unit_list(3))
         self.assertEqual([got[g.units[s]]["squad_name"] for s in range(4)], ["Helga Ende", "Bruno Vogt", None, None])
-        self.assertEqual((r.chain.health(3), r.chain.health(9)), (0.75, None))
+        self.assertEqual((r.status["player_hp"], r.chain.health(9)), (0.75, None))
 
 
 # ---------------------------------------------------------------- the name table

@@ -852,8 +852,7 @@ def identity_pass(reader, me_addr, me, others, now=None):
         units_in = [(a, r[0], False) for a, r in others] + ([(me_addr, me[0], True)] if me else [])
         ids = reader.read(units_in)
         st = dict(reader.status, on=True, why=None)
-        mine = ids.get(me_addr) if me and reader.live is None else None
-        game_ids["player_hp"] = (reader.chain.health(mine["slot"]) if mine else None, time.time())
+        game_ids["player_hp"] = (st.get("player_hp"), time.time())
         game_ids.update(by_unit=ids, status=st)
         key = (st["identified"], st["units"], tuple(st.get("unknown_ids") or ()))
         now = time.time() if now is None else now

@@ -361,7 +361,8 @@ class IdentityReader:
             del self.last[addr]
         self.status.update(table=hex(table) if table else None, level=bool(table), units=len(units), identified=len(out), by_position=by_pos_hits,
                            rejected=rejected, unknown_ids=sorted(self.unknown_ids)[:20],
-                           player_confirmed=(out[me]["player"] if me in out else None))
+                           player_confirmed=(out[me]["player"] if me in out else None),
+                           player_hp=self.chain.health(out[me]["slot"]) if self.live is None and me in out and out[me]["player"] else None)
         return out
 
     def one_unit_per_slot(self, units, out, slots, by_pos, rejected):
