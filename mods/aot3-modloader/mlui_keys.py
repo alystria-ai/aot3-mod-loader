@@ -81,23 +81,6 @@ def tk_sequence(text):
     return "<%s>" % "-".join(parts + ["Key", sym])
 
 
-def declaration(port=8805):
-    """What hotkeys.json beside this file holds (the test checks the file is the same)."""
-    return {
-        "mod": MOD_ID,
-        "title": "Mod Loader",
-        "description": "The Mod Loader window: console, mods, live view, watches, dumpers and settings.",
-        "actions": [
-            {"id": "toggle", "label": "Show or hide the Mod Loader window", "help": "Like the UE4SS GUI key. The window opens beside "
-             "the game and the same key hides it again.", "default": "Ctrl+F10", "kind": "press", "url": "http://127.0.0.1:%d/key/toggle" % port},
-            {"id": "restart_all", "label": "Restart every mod part", "help": "Hot reload: every helper program of the mods quits "
-             "and starts again.", "default": "", "kind": "press", "url": "http://127.0.0.1:%d/key/restart_all" % port},
-            {"id": "dump_units", "label": "Dump the units near you", "help": "Writes the units Game State sees into the dumps "
-             "folder.", "default": "", "kind": "press", "url": "http://127.0.0.1:%d/key/dump_units" % port},
-        ],
-    }
-
-
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # local services only, never through a proxy of Windows
 
 

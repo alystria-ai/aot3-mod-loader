@@ -707,12 +707,11 @@ class KeyTests(unittest.TestCase):
         self.assertIsNone(keys.parse_binding("Hyper+F10"))
         self.assertIsNone(keys.parse_binding(""))
 
-    def test_the_declaration_file_matches_and_aot3_hotkeys_accepts_it_with_its_default(self):
+    def test_aot3_hotkeys_accepts_the_declaration_file_with_its_default(self):
         with open(os.path.join(HERE, "hotkeys.json"), encoding="utf-8") as f:
             doc = json.load(f)
         for action in doc["actions"]:
-            self.assertIn("ja", action.pop("label_i18n"))         # the labels in the other menu languages stand only in the file
-        self.assertEqual(doc, keys.declaration())
+            self.assertIn("ja", action["label_i18n"])
         sys.path.insert(0, os.path.join(MODS, "aot3-hotkeys"))
         import aot3_hotkeys as hk
         import hotkey_keys as hkk
