@@ -1,5 +1,5 @@
 @echo off
-rem Makes build\version.res of the DLL built in the current src folder, after vcvars64.bat: version_res.bat FILE "Product" "Description"
+rem Makes build\version.res of the DLL built in the current src folder, after vcvars64.bat: build_version_res.bat FILE "Product" "Description"
 rem The version is the one in ..\release.json of that mod, so it changes only when the mod's own version does.
 set "VER_FILE=%~1"
 set "VER_PRODUCT=%~2"

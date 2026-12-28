@@ -14,7 +14,7 @@
   "src/dinput8.def",
   "src/build_modloader.bat",
   "src/version.rc",
-  "src/version_res.bat",
+  "src/build_version_res.bat",
   "modloader_strings.py", "aot3_ui_language.py", "modloader_ui.py",
   "mlui_paths.py",
   "mlui_settings.py",

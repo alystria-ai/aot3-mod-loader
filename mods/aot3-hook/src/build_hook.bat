@@ -5,7 +5,7 @@ call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build
 if errorlevel 1 exit /b 1
 cd /d "%~dp0"
 if not exist build mkdir build
-call "%~dp0..\..\aot3-modloader\src\version_res.bat" aot3_hook.dll "AOT3 Mod Loader" "AOT3 Hook, keeps Attack on Titan 3 running in the background and gives the mods their keys"
+call "%~dp0..\..\aot3-modloader\src\build_version_res.bat" aot3_hook.dll "AOT3 Mod Loader" "AOT3 Hook, keeps Attack on Titan 3 running in the background and gives the mods their keys"
 if errorlevel 1 exit /b 1
 cl /nologo /LD /MT /Brepro /guard:cf /EHsc /O2 /W3 /Fobuild\ /Fe:build\aot3_hook.dll aot_bg_mod.cpp user32.lib kernel32.lib build\version.res /link /Brepro /guard:cf
 if errorlevel 1 exit /b 1

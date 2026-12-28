@@ -1,4 +1,4 @@
-// The one version resource of the AOT3 DLLs: what Windows shows under Properties, Details. The values come from version_res.bat.
+// The one version resource of the AOT3 DLLs: what Windows shows under Properties, Details. The values come from build_version_res.bat.
 #include <winver.h>
 #include "version_values.h"
 
