@@ -730,14 +730,15 @@ class App:
                     K.check_pad(btn, self.rules)
                     canon = K.format_pad(btn)
             except K.BindingError as exc:
-                rec["note"] = "\"%s\" was dropped. %s" % (one_line(text, 40), exc.message)
+                rec["wanted"] = one_line(text, 40)
+                rec["note"] = "\"%s\" was dropped. %s" % (rec["wanted"], exc.message)
                 return
             other = taken[dev].get(canon)
             if other is not None and other != (mod["mod"], a["id"]):
                 om, oa = other
                 rec["note"] = "%s is also used for %s, so this action has no %s until you pick one." % (
                     canon, self.label_of(om, oa), DEVICE_WORD[dev])
-                rec["conflict_with"] = {"mod": om, "action": oa}
+                rec.update(wanted=canon, conflict_with={"mod": om, "action": oa})
                 return
             taken[dev][canon] = (mod["mod"], a["id"])
             rec["binding"] = canon
@@ -823,6 +824,9 @@ class App:
         out = {"id": a["id"], "label": shown["label"], "help": shown["help"], "kind": a["kind"], "url": a["url"], "held": held, "more": self.is_more(a)}
         for dev in DEVICES:
             out[dev] = dict(self.resolved.get((mod["mod"], a["id"], dev)) or {"binding": "", "default": "", "source": "none", "note": ""})
+            other = out[dev].get("conflict_with")
+            used_for = localized(self.find(other["mod"], other["action"])[1], hotkeys_strings.language())["label"] if other else ""
+            out[dev]["note"] = hotkeys_strings.note(out[dev], used_for)
         d = self.dispatcher.last.get((mod["mod"], a["id"]))
         out["delivery"] = dict(d) if d else None
         return out
