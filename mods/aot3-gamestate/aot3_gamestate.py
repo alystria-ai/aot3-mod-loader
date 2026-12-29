@@ -804,7 +804,10 @@ def make_screen_reader(h, exe, full_game):
             return None
     elif not exe.has("save"):
         return None
-    return memstate.ScreenMemory(lambda addr, size: ms.read(h, addr, size), aot_mem._exe_base(h), clock=time.time, every=KIND_READ_S)
+    read = lambda addr, size: ms.read(h, addr, size)
+    known = not isinstance(exe, str) and exe is not None and exe.live is None and exe.has("identity")      # else nobody can say who leads the player
+    led = identity.Chain(read, aot_mem._exe_base(h)).led if known else None
+    return memstate.ScreenMemory(read, aot_mem._exe_base(h), clock=time.time, every=KIND_READ_S, led=led)
 
 
 def file_mod_names(names, pid):
@@ -1094,7 +1097,8 @@ def sort_old_units(h, me, me_addr, others, now, listed=False):
 
 # The game's own list of units (unitlist.py). While it can be read nothing searches the game's memory for them. rules: the pool is the list now,
 # seen: when the list last held somebody, logged: the last thing said about it.
-unit_list = {"reader": None, "rules": False, "seen": 0.0, "alone": None, "logged": None}
+unit_list = {"reader": None, "rules": False, "seen": 0.0, "alone": None, "logged": None, "table": 0}
+# table: the level in which the game keeps no units while its actor table holds the player (the opening of a new game), else 0
 LIST_HOLD_S = 3.0           # an empty list, or one that cannot be read, keeps the units it gave this long (a load, the game writing it),
 #                             and an empty one beside a level that shows is believed this long (alone: since when)
 
@@ -1112,12 +1116,14 @@ def take_list(h, pid, now):
         unit_list["alone"] = None
     elif got is not None:
         unit_list["alone"] = unit_list["alone"] or now
-        if now - unit_list["alone"] >= LIST_HOLD_S:
+        if now - unit_list["alone"] >= LIST_HOLD_S and not table_level(reader.level):
             got = None
-    why = "read" if got else "empty" if got is not None else "not read"
+    if got or unit_list["table"] != getattr(reader, "level", 0):
+        unit_list["table"] = 0
+    why = "read" if got else "table" if unit_list["table"] else "empty" if got is not None else "not read"
     if reader is not None and why != unit_list["logged"]:
         unit_list["logged"] = why
-        log("the game's own list of units: %s" % ("%d units" % len(got) if got else "nobody, no level shows" if got is not None else "it says nothing, the search looks for them"))
+        log("the game's own list of units: %s" % ("%d units" % len(got) if got else "nobody, the actor table says who is there" if unit_list["table"] else "nobody, no level shows" if got is not None else "it says nothing, the search looks for them"))
     if got is None:
         unit_list["rules"] = False
         return False
@@ -1137,6 +1143,14 @@ def take_list(h, pid, now):
     if pool:
         restore_names(pool)
     return True
+
+
+def table_level(level):
+    """True in a level without units whose actor table holds the player. No search of the memory finds anybody there."""
+    ident = game_ids["reader"]
+    if level and unit_list["table"] != level and ident is not None and ident.people()[0] is not None:
+        unit_list["table"] = level
+    return bool(level) and unit_list["table"] == level
 
 
 def player_by_place(others):
@@ -1314,11 +1328,18 @@ def memory_loop():
                     unit_list["reader"].distrust()
                     unit_list["seen"] = 0.0
                 log("the pool of %d units has no player for %.0f s, a whole scan looks for it" % (len(alive), no_player.last_step_s))
+            from_table = me is None and not alive and unit_list["table"] and game_ids["reader"] is not None and screen_last["kind"] in memstate.LEVEL_SCREENS
+            if from_table:
+                found, others = game_ids["reader"].people()
+                me_addr, me = found or (None, None)
             player, chars, aim_now = {}, [], None
-            me, others = confirm_units(h, rep, p, me_addr, me, others, signed=len(alive) - len(others))      # as they are, except in another game version
+            me, others = (me, others) if from_table else confirm_units(h, rep, p, me_addr, me, others, signed=len(alive) - len(others))      # as they are, except in another game version
             confirmed = rep is None or rep.live is None or rep.live.ok
             if not confirmed:
                 game_ids.update(by_unit={})
+            elif from_table:
+                game_ids.update(by_unit=game_ids["reader"].table_ids, status=dict(game_ids["reader"].status, on=True, why=None))
+                game_ids["player_hp"] = (game_ids["reader"].status.get("player_hp"), time.time())
             elif game_ids["reader"] is not None:
                 identity_pass(game_ids["reader"], me_addr, me, others)   # who each unit is, before the units are named below
             if me:
@@ -1346,7 +1367,7 @@ def memory_loop():
                 if line:
                     log(line)
             # sleep until the next pass, or until a scan has found units: they are read at once, not up to 0.3 s later
-            units_wake.wait(0.3 if units["addrs"] else _wait_for(UNIT_NEAR_PASS_S, time.time() - (units.get("empty_since") or time.time())))
+            units_wake.wait(0.3 if units["addrs"] or from_table else _wait_for(UNIT_NEAR_PASS_S, time.time() - (units.get("empty_since") or time.time())))
         except Exception as exc:
             S["errors"].append("memory: %s" % exc)
             log("memory error " + traceback.format_exc())

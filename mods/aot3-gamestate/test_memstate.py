@@ -36,7 +36,7 @@ class Mem:
         return None
 
 
-def game(stack, mask=0, scenes=1, root=ROOT, code_for=None, recs=None, mission=None, control=None):
+def game(stack, mask=0, scenes=1, root=ROOT, code_for=None, recs=None, mission=None):
     """Fake memory of a game whose state stack holds `stack` (state ids, bottom first). code_for: {id: 3 code bytes} to break a state's code."""
     m = Mem()
     m.put(BASE + ms.ROOT_PTR_RVA, struct.pack("<Q", root))
@@ -46,8 +46,6 @@ def game(stack, mask=0, scenes=1, root=ROOT, code_for=None, recs=None, mission=N
     m.put(root + ms.STACK_ARRAY_OFF, struct.pack("<Q", ARRAY))
     m.put(root + ms.MASK_OFF, struct.pack("<I", mask))
     m.put(root + ms.SCENES_OFF, struct.pack("<Q", scenes))
-    if control is not None:
-        m.put(root + ms.CONTROL_OFF, bytes([control]))
     ptrs = []
     for i, sid in enumerate(stack):
         st = STATES + 0x100 * i
@@ -154,21 +152,21 @@ class ControlAndHoldTests(unittest.TestCase):
     """The tips card at the end of a field load, the cutscene after a failed sortie and the blinks between load cards."""
 
     def run_frames(self, frames, every=0.25):
-        """frames: (stack, mask, scenes, control) per read, `every` seconds apart. Returns the kinds read_state reported."""
+        """frames: (stack, mask, scenes, led) per read, `every` seconds apart. Returns the kinds read_state reported."""
         t = [100.0]
-        m = Mem()
-        r = ms.ScreenMemory(lambda a, n: m.read(a, n), BASE, clock=lambda: t[0], every=0.0)
+        m, now = Mem(), [None]
+        r = ms.ScreenMemory(lambda a, n: m.read(a, n), BASE, clock=lambda: t[0], every=0.0, led=lambda: now[0])
         kinds = []
-        for i, (stack, mask, scenes, ctl) in enumerate(frames):
-            m.regions = game(stack, mask=mask, scenes=scenes, control=ctl).regions
+        for i, (stack, mask, scenes, now[0]) in enumerate(frames):
+            m.regions = game(stack, mask=mask, scenes=scenes).regions
             t[0] = 100.0 + i * every
             kinds.append(r.read_state()["kind"])
         return kinds
 
     def test_a_field_load_as_traced_live(self):
         """tr2: progress card, the blink with no scene, the card again, then the tips card with Next, then gameplay."""
-        frames = [([3], 0, 1, 0xE4), ([46], 8, 1, 0xE4), ([3], 8, 1, 0xE4), ([3], 0, 0, 0x00), ([3], 8, 1, 0x00),
-                  ([3], 0, 1, 0x00), ([3], 0, 1, 0x00), ([3], 0, 1, 0xE4), ([3], 0, 1, 0xE4), ([3], 0, 1, 0xE4), ([3], 0, 1, 0xE4)]
+        frames = [([3], 0, 1, False), ([46], 8, 1, False), ([3], 8, 1, False), ([3], 0, 0, True), ([3], 8, 1, True),
+                  ([3], 0, 1, True), ([3], 0, 1, True), ([3], 0, 1, False), ([3], 0, 1, False), ([3], 0, 1, False), ([3], 0, 1, False)]
         kinds = self.run_frames(frames)
         self.assertEqual(kinds[0], "gameplay")
         self.assertEqual(kinds[1:6], ["loading", "loading_card", "loading", "loading_card", "tips_card"])
@@ -181,11 +179,12 @@ class ControlAndHoldTests(unittest.TestCase):
         m = game([3], mask=8, scenes=1)
         r = ms.ScreenMemory(m.read, BASE, clock=lambda: t[0], every=0.0)
         r.read_state()
-        m.regions = game([3], control=0xE4).regions
+        m.regions = game([3]).regions
         t[0] = 100.1
         got = r.read_state()
         self.assertEqual((got["kind"], got.get("raw_kind"), got.get("held")), ("loading_card", "gameplay", True))
 
     def test_a_cutscene_that_lasts_is_reported_after_half_a_second(self):
-        frames = [([3], 0, 1, 0xE4)] + [([3], 0, 1, 0x00)] * 4
+        frames = [([3], 0, 1, False)] + [([3], 0, 1, True)] * 4
         self.assertEqual(self.run_frames(frames), ["gameplay", "gameplay", "gameplay", "cutscene", "cutscene"])
+        self.assertEqual(self.run_frames([([3], 0, 1, None)] * 4), ["gameplay"] * 4)      # nobody can say who leads the player: play

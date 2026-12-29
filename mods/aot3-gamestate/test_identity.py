@@ -73,7 +73,8 @@ class FakeGame:
         for slot, (kind, voice, name, v2, pos) in self.people.items():
             a = ACTOR_AT + slot * 0xCE0
             struct.pack_into("<Q", slots, slot * 8, a)
-            b = bytearray(idm.ACTOR_READ)
+            b = bytearray(idm.ACTOR_AHEAD)
+            struct.pack_into("<f", b, idm.A_ACTIVE, 1.0)
             struct.pack_into("<6H", b, idm.A_KIND, kind, voice, 0xFFFF, 0x22, name, v2)
             struct.pack_into("<3f", b, idm.A_POS, *pos)
             self.put(a, b)
@@ -127,7 +128,7 @@ class SquadTests(unittest.TestCase):
             g.poke(ACTOR_AT + slot * 0xCE0 + idm.A_SQUAD, "<B", row)
         for row, ids in ((0, (0, 1)), (1, (2, 0))):
             g.put(G + idm.SQUAD + row * idm.SQUAD_ROW + 0x1A, struct.pack("<2H", *ids))
-        g.put(ACTOR_AT + 3 * 0xCE0 + idm.A_HP, struct.pack("<2i", 1000, 750))
+        g.poke(ACTOR_AT + 3 * 0xCE0 + idm.A_HP, "<2i", 1000, 750)
         names = table()
         names.squad = [["Bruno", "", "Helga"], ["Ende", "Vogt"]]
         r = reader_for(g, names=names)
@@ -229,6 +230,21 @@ class ChainTests(unittest.TestCase):
         g.put(cam, at(0x3DC0, (0x3DB8, cam + 0x4000)))
         g.put(cam + 0x4000, at(0x488, (0x480, cam + 0x5000)))
         self.assertEqual(unitlist.camera_address(lst.chain, idm.ROOT_RVA), cam + 0x5950)
+
+    def test_a_level_without_units_names_people_by_the_actor_table_and_says_who_leads_the_player(self):
+        g = FakeGame()
+        r = reader_for(g, names=table())
+        player, others = r.people()
+        self.assertEqual((player[0], player[1][0], len(others)), (-11, WALL[10][4], len(WALL) - 1))
+        self.assertTrue(all(key < 0 for key, _reading in others))                 # never taken for the address of a unit
+        me = ACTOR_AT + 10 * 0xCE0
+        self.assertIs(r.chain.led(), False)
+        g.poke(me + idm.A_LED, "<I", 0x31100)
+        self.assertIs(r.chain.led(), True)
+        g.poke(ACTOR_AT + 4 * 0xCE0 + idm.A_ACTIVE, "<f", 0.0)
+        self.assertEqual(len(r.people()[1]), len(others) - 1)                      # one who only waits for the scene
+        g.set_level(False)
+        self.assertEqual((r.people(), r.chain.led()), ((None, []), None))          # the people of a finished level are nobody
 
     def test_a_short_gap_keeps_the_names_and_a_stale_slot_does_not(self):
         now = [100.0]

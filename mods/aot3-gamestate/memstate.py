@@ -8,13 +8,14 @@ root = [exe + 0x3F67588], the same live save root savestate.py reads.
    name. The top state says what the player sees, except for the state Ingame (id 3), which is the level itself: there the stop mask
    (u32 at root + 0x568, bit 3 = value 8) says the level is loading, and the scene count (u64 at root + 0x16628) says whether the
    "Next" card shows (1) or the load is still running (0). The mask is cleared at the first gameplay frame after Next.
-   L44 (16 Dec 2026): a field load ends on a tips card with its own "Next" button, and there the mask is already clear. The control byte
-   (u8 at root + 0x24d33) tells it from gameplay: 0xE4 while the player has control (HQ and field), 0 on that tips card, in the cutscene
-   after a failed sortie and after a title load until the first gameplay frame. Right after a load it is the tips card ("card" for the other
-   mods), otherwise a cutscene. Ingame with the mask clear and no scene loaded is a short blink between two load cards ("loading"), and
+   A field load ends on a tips card with its own "Next" button, and there the mask is already clear. That card and the films of the story are
+   told from play by the record of the player in the game's actor table (identity.Chain.led): the game marks it while it leads the
+   player through a scene. Right after a load that is the tips card ("card" for the other mods), otherwise a cutscene. When the mark cannot be
+   read it is gameplay: a talk in a film does little harm, but a player whom nobody hears for a whole chapter does. (Until 29 Dec 2026 the
+   u8 at root + 0x24d33 was taken for a control byte. It belongs to another record and is 0 through the whole Prelude.)
+   Ingame with the mask clear and no scene loaded is a short blink between two load cards ("loading"), and
    gameplay after a load or a cutscene is reported only once it held for 0.6 s (a one read blink was seen between the report and the load),
-   a cutscene after gameplay only once it held for 0.5 s (opening the pause menu clears the byte one read before the menu shows).
-   The byte is read only with Ingame on top: during the load after the sortie report it kept 0xE4, the mask says loading there.
+   a cutscene after gameplay only once it held for 0.5 s.
 2. The character quest of the mission. The mission id (u16 at root + 0x2f3ac) is looked up in the 16 byte mission records from
    root + 0x1df70 (u32 0, u16 mission, u16 battle, u8 state, u8 daily, u8 character quest, u8 sub quest). The character quest byte is an
    index into the game's quest title table (text table data1 143, 51 titles, in mission_text.json "character_quests"). One mission was
@@ -54,11 +55,9 @@ STACK_MAX = 32
 MASK_OFF = 0x568
 MASK_LOADING = 0x8
 SCENES_OFF = 0x16628
-CONTROL_OFF = 0x24D33      # u8, 0xE4 while the player has control of the level (HQ and field), 0 on the tips card, in a cutscene and in dialogue
-CONTROL_NONE = 0x00        # only this value is taken to mean "no control": any other value leaves the reading as it was
 GAMEPLAY_HOLD_S = 0.6      # after a load or a cutscene, gameplay must read this long before it is reported (a blink under 0.5 s seen in L44)
 HOLD_FROM = ("loading", "loading_card", "tips_card", "cutscene", "return_scene", "boot")   # the kinds after which the hold applies
-CUTSCENE_HOLD_S = 0.5      # a cutscene after gameplay must read this long (opening the pause menu drops the control byte one read before the menu shows, L44)
+CUTSCENE_HOLD_S = 0.5      # a cutscene after gameplay must read this long (L44: the pause menu took one read to show)
 AFTER_LOAD_FROM = ("loading", "loading_card", "boot", "opening", "title")   # a kind that means a load runs or will run: the next no control screen is the tips card
 MISSION_OFF = 0x2F3AC
 MISSION_RECS_OFF = 0x1DF70
@@ -174,15 +173,15 @@ def legacy_screen(kind):
     return LEGACY.get(kind, ("unknown", None))
 
 
-def screen_kind(stack_ids, mask, scenes, control=None, after_load=False):
-    """The screen the player sees, from the state stack ids (bottom first, None for a state whose id could not be read), the stop
-    mask (None when it could not be read), the scene count (None likewise), the control byte (CONTROL_OFF, None when not read) and
-    whether a load was seen since the last gameplay screen.
+def screen_kind(stack_ids, mask, scenes, led=None, after_load=False):
+    """The kind of screen from the state ids (bottom first, None for a state whose id could not be read), the stop
+    mask (None when it could not be read), the scene count (None likewise), led (True while the game leads the player through a scene, None
+    when that is not known) and whether a load was seen since the last gameplay screen.
     An empty stack is 'boot'. The top state decides, and an id that is not known or not readable gives 'unknown' (a new state of
     the game is never taken for the game itself). The state Ingame alone is 'loading_card' while the loading bit of the mask is set and
     one scene is loaded, 'loading' while it is set and none is, and 'unknown' when the mask could not be read. With the bit clear it is
     'loading' while no scene is loaded (the short blink between two load cards, L44), 'tips_card' (the "Next" tips card at the end of a
-    field load) or 'cutscene' while the control byte says the player has no control, and 'gameplay' otherwise."""
+    field load) or 'cutscene' while the game leads the player, and 'gameplay' otherwise, also when nobody can say."""
     if not stack_ids:
         return "boot"
     top = stack_ids[-1]
@@ -195,7 +194,7 @@ def screen_kind(stack_ids, mask, scenes, control=None, after_load=False):
             return "loading" if not scenes else "loading_card"
         if scenes == 0:
             return "loading"
-        if control == CONTROL_NONE and scenes:
+        if led and scenes:
             return "tips_card" if after_load else "cutscene"
         return "gameplay"
     return TOP_KIND.get(top, "unknown")
@@ -317,11 +316,12 @@ class ScreenMemory:
     and never gives "gameplay" for something it could not read: root pointer null or unreadable is 'boot' (no game state yet) or
     'unknown' (a read that failed)."""
 
-    def __init__(self, read, base, clock=time.monotonic, every=READ_EVERY_S):
+    def __init__(self, read, base, clock=time.monotonic, every=READ_EVERY_S, led=None):
         self.read, self.base, self.clock, self.every = read, base, clock, every
+        self.led = led           # () -> True while the game leads the player through a scene (identity.Chain.led), None when nobody can say
         self.last, self.last_try = None, None
         self.reads = 0           # how many times memory was read (tests count it)
-        self.after_load = False  # a load was seen since the last gameplay screen (the next no control screen is the tips card)
+        self.after_load = False  # a load was seen since the last gameplay screen (the next scene that leads the player is the tips card)
         self.shown = None        # the kind read_state last reported
         self.pending, self.pending_since = None, None   # a kind that is read but not reported yet (the hold) and since when
         self._ids = {}           # state vtable address -> state id (a vtable never changes while the game runs)
@@ -374,14 +374,13 @@ class ScreenMemory:
         ids = [self.state_id(p) for p in ptrs]
         mask = self._u32(root + MASK_OFF)
         scenes = self._q(root + SCENES_OFF)
-        cb = self.read(root + CONTROL_OFF, 1) if ids and ids[-1] == INGAME else None
-        control = cb[0] if cb and len(cb) == 1 else None
-        kind = screen_kind(ids, mask, scenes, control, self.after_load)
+        led = self.led() if self.led is not None and ids and ids[-1] == INGAME else None
+        kind = screen_kind(ids, mask, scenes, led, self.after_load)
         if kind in AFTER_LOAD_FROM:
             self.after_load = True
         elif kind == "gameplay":
             self.after_load = False
-        out = {"kind": kind, "stack": ids, "mask": mask, "scenes": scenes, "control": control, "stage": None}
+        out = {"kind": kind, "stack": ids, "mask": mask, "scenes": scenes, "led": led, "stage": None}
         if stage_counts(kind, ids):
             sb = self.read(root + STAGE_OFF, 1)
             byte = sb[0] if sb and len(sb) == 1 and sb[0] not in NO_STAGE else None

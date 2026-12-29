@@ -56,6 +56,9 @@ SLOTS_OFS, SLOTS = 0x590, 700            # T + 0x590 + slot * 8, the game checks
 UNIT_SLOT_OFS = 0x3E8                    # unit pool record: i32 actor slot
 A_KIND, A_VOICE, A_NAME, A_VOICE2 = 0x44, 0x46, 0x4C, 0x4E
 A_POS = 0x60
+A_FACING = 0x70                          # f32 x, y, z of a unit vector, where the person looks
+A_ACTIVE = 0xD4                          # f32 1.0 while the person is in the scene, 0 while they only wait for it
+A_LED, LED = 0x94, 0x1000                # u32, this bit while the game leads the person through a film or a story talk (29 Dec 2026, 26 of 26 reads)
 A_HP = 0xC4                              # i32 the full health, i32 the health now
 A_SQUAD = 0x5E                           # u8, the soldier's row in the squad roster of the save, 0xff for everybody else
 SCOUT_ID = 83                            # the name id of every soldier of the squad
@@ -194,6 +197,7 @@ class Chain:
         self.read = read
         self.ahead = ahead       # told the actors that are read next, so they can be read in one go (memscan.read_ahead), or None
         self.base = exe_base
+        self.player = None       # (table, slot, record) of the player as led() found it last
 
     def q(self, a):
         b = self.read(a, 8) if a else None
@@ -269,6 +273,30 @@ class Chain:
         found = [a["pos"] for a in (self.actor(p) for p in slots or () if p) if a and a["name_id"] == PLAYER_NAME_ID]
         return found[0] if len(found) == 1 else None
 
+    def led(self):
+        """True while the game itself moves the player (a film, a story talk, the tips card after a load), False in play, None when the actor
+        table or the player in it cannot be read."""
+        table = self.table()
+        if not table:
+            return None
+        if not self.player or self.player[0] != table or self.q(table + SLOTS_OFS + self.player[1] * 8) != self.player[2] or not self.is_player(self.player[2]):
+            found = [(table, i, p) for i, p in enumerate(self.slots(table) or ()) if p and self.is_player(p)]
+            self.player = found[0] if len(found) == 1 else None
+        b = self.read(self.player[2] + A_LED, 4) if self.player else None
+        return bool(struct.unpack("<I", b)[0] & LED) if b and len(b) == 4 else None
+
+    def is_player(self, addr):
+        act = self.actor(addr)
+        return bool(act) and act["name_id"] == PLAYER_NAME_ID
+
+    def present(self, addr):
+        """((x, y, z) in cm, (x, z) of the way they look) of an actor that is in the scene, else None."""
+        b = self.read(addr, ACTOR_AHEAD) if addr else None
+        if not b or len(b) < ACTOR_AHEAD or struct.unpack_from("<f", b, A_ACTIVE)[0] != 1.0:
+            return None
+        fx, _fy, fz = struct.unpack_from("<3f", b, A_FACING)
+        return struct.unpack_from("<3f", b, A_POS), (fx, fz)
+
     def unit_slot(self, unit_addr):
         b = self.read(unit_addr + UNIT_SLOT_OFS, 4)
         return struct.unpack("<i", b)[0] if b and len(b) == 4 else None
@@ -293,6 +321,7 @@ class IdentityReader:
         self.clock, self.hold_s = clock, hold_s
         self.live = live          # liveproof.UnitProof in a game version the mods were not made for, None in the known one
         self.last = {}            # unit address -> (identity, time it was read)
+        self.table_ids = {}       # key -> identity, the last people()
         self.unknown_ids = set()  # name ids seen that the table has no label for
         self.status = {"table": None, "level": False, "units": 0, "identified": 0, "rejected": {}, "names_in_table": len(self.names.labels), "names_from": getattr(self.names, "source", "stock"),
                        "kinds_in_table": len(self.kinds.by), "player_confirmed": None}
@@ -364,6 +393,29 @@ class IdentityReader:
                            player_confirmed=(out[me]["player"] if me in out else None),
                            player_hp=self.chain.health(out[me]["slot"]) if self.live is None and me in out and out[me]["player"] else None)
         return out
+
+    def people(self):
+        """Who is in the scene by the actor table alone, for a level in which the game keeps no units (the opening of a new game): (player, others),
+        player (key, reading) or None, others a list of them, a reading as check_full_unit gives it, ((x, y, z), (fx, fz), player). A key is
+        minus the slot minus 1 and never an address, so nobody can take it for a unit. table_ids says who they are."""
+        self.table_ids, player, others = {}, None, []
+        table = self.chain.table() if self.live is None else None
+        slots = self.chain.slots(table) if table else None
+        for slot, addr in enumerate(slots or ()):
+            act = self.chain.actor(addr) if addr else None
+            at = self.chain.present(addr) if act else None
+            who = self.identity(slot, act, 0.0) if at else None
+            if not who or not (who["player"] or who["kind"] in ("cast", "named", "generic")):
+                continue
+            key, reading = -slot - 1, at + (who["player"],)
+            self.table_ids[key] = who
+            if who["player"]:
+                player = (key, reading) if player is None else player
+            else:
+                others.append((key, reading))
+        self.status.update(table=hex(table) if table else None, level=bool(table), units=len(self.table_ids), identified=len(self.table_ids), by_position=0,
+                           rejected={}, player_confirmed=player is not None, player_hp=self.chain.health(-player[0] - 1) if player else None)
+        return player, others
 
     def one_unit_per_slot(self, units, out, slots, by_pos, rejected):
         """Two units with the same slot are two people, one of them still holds the slot of somebody near (L71: Oluo, 125 cm from Levi, was called
