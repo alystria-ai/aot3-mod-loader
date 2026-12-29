@@ -241,6 +241,15 @@ class ChainTests(unittest.TestCase):
         self.assertIs(r.chain.led(), False)
         g.poke(me + idm.A_LED, "<I", 0x31100)
         self.assertIs(r.chain.led(), True)
+        g.poke(me + idm.A_LED, "<I", 0x30100)
+        g.poke(me + idm.A_ACTIVE, "<f", 0.0)
+        self.assertEqual((r.chain.led(True), r.chain.led()), (True, False))        # the tips card, and a camera close to the player
+        g.poke(me + idm.A_ACTIVE, "<f", 1.0)
+        g.put(BASE + idm.FILM_RVA, struct.pack("<Q", 0x15000000))
+        g.put(0x15000000, struct.pack("<Q", BASE))
+        self.assertIs(r.chain.led(), True)                                         # a film plays
+        g.put(BASE + idm.FILM_RVA, struct.pack("<Q", 0))
+        self.assertIs(r.chain.led(), False)
         g.poke(ACTOR_AT + 4 * 0xCE0 + idm.A_ACTIVE, "<f", 0.0)
         self.assertEqual(len(r.people()[1]), len(others) - 1)                      # one who only waits for the scene
         g.set_level(False)

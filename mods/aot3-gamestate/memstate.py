@@ -9,8 +9,7 @@ root = [exe + 0x3F67588], the same live save root savestate.py reads.
    (u32 at root + 0x568, bit 3 = value 8) says the level is loading, and the scene count (u64 at root + 0x16628) says whether the
    "Next" card shows (1) or the load is still running (0). The mask is cleared at the first gameplay frame after Next.
    A field load ends on a tips card with its own "Next" button, and there the mask is already clear. That card and the films of the story are
-   told from play by the record of the player in the game's actor table (identity.Chain.led): the game marks it while it leads the
-   player through a scene. Right after a load that is the tips card ("card" for the other mods), otherwise a cutscene. When the mark cannot be
+   told from play by the film the game plays and by the record of the player in its actor table (identity.Chain.led). Right after a load that is the tips card ("card" for the other mods), otherwise a cutscene. When the mark cannot be
    read it is gameplay: a talk in a film does little harm, but a player whom nobody hears for a whole chapter does. (Until 29 Dec 2026 the
    u8 at root + 0x24d33 was taken for a control byte. It belongs to another record and is 0 through the whole Prelude.)
    Ingame with the mask clear and no scene loaded is a short blink between two load cards ("loading"), and
@@ -318,7 +317,7 @@ class ScreenMemory:
 
     def __init__(self, read, base, clock=time.monotonic, every=READ_EVERY_S, led=None):
         self.read, self.base, self.clock, self.every = read, base, clock, every
-        self.led = led           # () -> True while the game leads the player through a scene (identity.Chain.led), None when nobody can say
+        self.led = led           # (after a load) -> True while the game leads the player (identity.Chain.led), None when nobody can say
         self.last, self.last_try = None, None
         self.reads = 0           # how many times memory was read (tests count it)
         self.after_load = False  # a load was seen since the last gameplay screen (the next scene that leads the player is the tips card)
@@ -374,7 +373,7 @@ class ScreenMemory:
         ids = [self.state_id(p) for p in ptrs]
         mask = self._u32(root + MASK_OFF)
         scenes = self._q(root + SCENES_OFF)
-        led = self.led() if self.led is not None and ids and ids[-1] == INGAME else None
+        led = self.led(self.after_load) if self.led is not None and ids and ids[-1] == INGAME else None
         kind = screen_kind(ids, mask, scenes, led, self.after_load)
         if kind in AFTER_LOAD_FROM:
             self.after_load = True

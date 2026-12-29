@@ -49,6 +49,7 @@ NAMES_FILE = os.path.join(HERE, "name_ids.json")
 GENDERS_FILE = os.path.join(HERE, "kind_genders.json")
 
 ROOT_RVA = savestate.ROOT_PTR_RVA        # 0x3F67588
+FILM_RVA = 0x3F5DCD8                     # pointer to the film that plays in the level, null without one (29 Dec 2026)
 STACK_COUNT, STACK_ARRAY = 0x16628, 0x16638
 STACK_MAX = 64
 TABLE_OFS = 0x80                         # [r + 0x80] = actor table T
@@ -57,8 +58,8 @@ UNIT_SLOT_OFS = 0x3E8                    # unit pool record: i32 actor slot
 A_KIND, A_VOICE, A_NAME, A_VOICE2 = 0x44, 0x46, 0x4C, 0x4E
 A_POS = 0x60
 A_FACING = 0x70                          # f32 x, y, z of a unit vector, where the person looks
-A_ACTIVE = 0xD4                          # f32 1.0 while the person is in the scene, 0 while they only wait for it
-A_LED, LED = 0x94, 0x1000                # u32, this bit while the game leads the person through a film or a story talk (29 Dec 2026, 26 of 26 reads)
+A_ACTIVE = 0xD4                          # f32, how much of the person shows: 1.0, less while the camera is close to them, 0 while they only wait for the scene
+A_LED, LED = 0x94, 0x1000                # u32, this bit while the game leads the person through a film of the opening (29 Dec 2026)
 A_HP = 0xC4                              # i32 the full health, i32 the health now
 A_SQUAD = 0x5E                           # u8, the soldier's row in the squad roster of the save, 0xff for everybody else
 SCOUT_ID = 83                            # the name id of every soldier of the squad
@@ -273,17 +274,19 @@ class Chain:
         found = [a["pos"] for a in (self.actor(p) for p in slots or () if p) if a and a["name_id"] == PLAYER_NAME_ID]
         return found[0] if len(found) == 1 else None
 
-    def led(self):
-        """True while the game itself moves the player (a film, a story talk, the tips card after a load), False in play, None when the actor
-        table or the player in it cannot be read."""
+    def led(self, after_load=False):
+        """True while the game itself leads the player: a film plays, the player's record is marked, or after a load the player does not
+        show yet (the tips card). False in play, None when the actor table or the player in it cannot be read."""
         table = self.table()
         if not table:
             return None
         if not self.player or self.player[0] != table or self.q(table + SLOTS_OFS + self.player[1] * 8) != self.player[2] or not self.is_player(self.player[2]):
             found = [(table, i, p) for i, p in enumerate(self.slots(table) or ()) if p and self.is_player(p)]
             self.player = found[0] if len(found) == 1 else None
-        b = self.read(self.player[2] + A_LED, 4) if self.player else None
-        return bool(struct.unpack("<I", b)[0] & LED) if b and len(b) == 4 else None
+        b = self.read(self.player[2], ACTOR_AHEAD) if self.player else None
+        if not b or len(b) < ACTOR_AHEAD:
+            return None
+        return bool(struct.unpack_from("<I", b, A_LED)[0] & LED or after_load and struct.unpack_from("<f", b, A_ACTIVE)[0] == 0.0 or self.q(self.q(self.base + FILM_RVA)))
 
     def is_player(self, addr):
         act = self.actor(addr)
@@ -292,7 +295,7 @@ class Chain:
     def present(self, addr):
         """((x, y, z) in cm, (x, z) of the way they look) of an actor that is in the scene, else None."""
         b = self.read(addr, ACTOR_AHEAD) if addr else None
-        if not b or len(b) < ACTOR_AHEAD or struct.unpack_from("<f", b, A_ACTIVE)[0] != 1.0:
+        if not b or len(b) < ACTOR_AHEAD or struct.unpack_from("<f", b, A_ACTIVE)[0] <= 0.0:
             return None
         fx, _fy, fz = struct.unpack_from("<3f", b, A_FACING)
         return struct.unpack_from("<3f", b, A_POS), (fx, fz)

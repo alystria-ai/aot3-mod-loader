@@ -155,7 +155,7 @@ class ControlAndHoldTests(unittest.TestCase):
         """frames: (stack, mask, scenes, led) per read, `every` seconds apart. Returns the kinds read_state reported."""
         t = [100.0]
         m, now = Mem(), [None]
-        r = ms.ScreenMemory(lambda a, n: m.read(a, n), BASE, clock=lambda: t[0], every=0.0, led=lambda: now[0])
+        r = ms.ScreenMemory(lambda a, n: m.read(a, n), BASE, clock=lambda: t[0], every=0.0, led=lambda after_load: now[0])
         kinds = []
         for i, (stack, mask, scenes, now[0]) in enumerate(frames):
             m.regions = game(stack, mask=mask, scenes=scenes).regions
