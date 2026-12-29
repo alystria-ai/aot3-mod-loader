@@ -112,7 +112,7 @@ Developer tests live in the source repository.
 
 ## The supervisor and other authors' mods
 
-`aot3_supervisor.py` takes `start`, `stop`, `status` and `run` (see `--help`). Its table knows the parts of the mods of this set (ports 8766 and 8795 to 8805). A mod of another author lists its own helper programs in `aot3mods\mods\<its folder>\parts.json`:
+`aot3_supervisor.py` takes `start`, `stop`, `status` and `run` (see `--help`). Its table knows the parts of the mods of this set (ports 8795 to 8806, and 8766 for an older AOT3 Voice). A mod of another author lists its own helper programs in `aot3mods\mods\<its folder>\parts.json`:
 
 ```json
 {"format": 1, "parts": [{"name": "my-helper", "script": "my_helper.py", "port": 8910, "args": ["--quiet"]}]}

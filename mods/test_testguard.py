@@ -79,7 +79,7 @@ class PortTests(unittest.TestCase):
         import socket
         import time
         before = len(guard.BLOCKED)
-        for port in (8795, 8797, 8798, 8804, 8766):
+        for port in (8795, 8797, 8798, 8804, 8806):
             t = time.time()
             with self.assertRaises(ConnectionRefusedError):
                 socket.create_connection(("127.0.0.1", port), timeout=5)

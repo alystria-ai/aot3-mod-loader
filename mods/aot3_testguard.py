@@ -19,7 +19,7 @@ which does three things, in this order, the moment it is imported:
     included) is reported as FAILED with the path and where it came from, even when the code under test swallowed the error.
 
  4. Keeps off the live services. A connection from this process to a port of the mod set on this machine (8795 to 8805, the brain,
-    talk service, Game State, Events, overlay, voice and the rest, and 8766 of the voice server) is refused at once with
+    talk service, Game State, Events, overlay, voice and the rest, and 8766 of an older voice server) is refused at once with
     ConnectionRefusedError, so a test that forgot to stub a call never waits for a connect timeout or talks to the running
     stack. The refusal is listed in BLOCKED and in a line at exit, it does not fail the test (code that fails open is tested that
     way on purpose). Tests that need a server start their own on a random free port.
@@ -48,7 +48,7 @@ VIOLATIONS = []                 # (path, how it was reached), in the order they 
 _lock = threading.Lock()
 _TMP_ROOT = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
 DEAD_PORT = 1            # nobody listens here: refused at once, where Windows itself tries a closed port for 2 s
-SERVICE_PORTS = frozenset(list(range(8795, 8806)) + [8766])     # 8805 is the Mod Loader window
+SERVICE_PORTS = frozenset(list(range(8795, 8807)) + [8766])     # 8805 is the Mod Loader window, 8806 the voice server (8766 in older ones)
 BLOCKED = []                    # (host, port) of every refused connection
 _LOOPBACK = {"127.0.0.1", "localhost", "::1", "0.0.0.0", ""}
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC

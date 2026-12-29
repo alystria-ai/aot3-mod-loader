@@ -45,7 +45,7 @@ the mod is in the last column. A part is "required" when its mod folder is insta
   menu       AOT3 Menu              8804   optional (draws the F9 menu, Settings falls back to the Overlay without it)   Menu Creation
   gateway    AOT3 AI Gateway        8800   optional (the brain asks Gemini and Groq directly without it)   AI Companions
   brain      chat brain (Gemini)    8795   required           AI Companions
-  tts        AOT3 Voice             8766   optional (replies are text only without it)   AI Companions
+  tts        AOT3 Voice             8806   optional (replies are text only without it)   AI Companions (8766 before it had a parts.json, see voice_port)
   talk       keys F6, F7 and F8     8798   required. Also runs the speak up loop (aot3_speakup.py) as a thread, so speak up
                                            is no part of its own. It needs events and does nothing while speakup_on is off
   manager    Companion Manager page 8799   optional (F8 opens it in the browser)   AI Companions
@@ -143,7 +143,7 @@ PARTS_JSON = "parts.json"
 # the mod folders the table in parts() already knows, and the ports of all parts (also of mods that are not installed)
 OWN_FOLDERS = ("aot3-gamestate", "aot3-overlay", "aot3-ai-gateway", "aot3-ai-companions", "aot3-voice", "aot3-hotkeys", "aot3-events",
                "aot3-settings", "aot3-menu", "aot3-modloader")
-KNOWN_PORTS = (8766, 8795, 8796, 8797, 8798, 8799, 8800, 8801, 8802, 8803, 8804, 8805)
+KNOWN_PORTS = (8766, 8795, 8796, 8797, 8798, 8799, 8800, 8801, 8802, 8803, 8804, 8805, 8806)
 USAGE = """AOT3 supervisor. A player never runs this by hand, AOT3 Launcher starts it with the game.
 
 python aot3_supervisor.py start             start the supervisor in the background (hidden), no game watch
@@ -220,6 +220,17 @@ def child_env(extra=None, clean=False):
 EXTENSIONS = []     # modules of the developers' tree that adjust the part table (see load_extension), empty in a download
 
 
+def voice_port(folder):
+    """The port the installed AOT3 Voice listens on by itself, from its own parts.json. An AOT3 Voice without that file is an older one on 8766:
+    its talk service looks for it there, so it is not told another port."""
+    try:
+        with open(os.path.join(folder, PARTS_JSON), encoding="utf-8-sig") as f:
+            port = json.load(f)["parts"][0]["port"]
+        return port if isinstance(port, int) and 1024 <= port <= 65535 else 8766
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return 8766
+
+
 def parts(py=None, runtime=None, options=None):
     """The parts of the mods that are installed: a part is in the table only when the folder of its mod is in the mods folder.
     options is handed to the extensions (a dict, empty for a player)."""
@@ -244,7 +255,7 @@ def parts(py=None, runtime=None, options=None):
         "gateway": {"cmd": [PY, "aot3_gateway.py", "--port", "8800"], "cwd": os.path.join(MODS, "aot3-ai-gateway"), "port": 8800,
                     "optional": True},
         "brain": {"cmd": [PY, "aot3_brain.py", "--port", "8795"], "cwd": ai, "port": 8795},
-        "tts": {"cmd": tts, "cwd": voice, "port": 8766, "optional": True, "priority": "normal"},
+        "tts": {"cmd": tts, "cwd": voice, "port": voice_port(voice), "optional": True, "priority": "normal"},
         "talk": {"cmd": [PY, "aot3_talk.py"], "cwd": ai, "port": 8798},
         "manager": {"cmd": [PY, "aot3_manager.py"], "cwd": ai, "port": 8799, "optional": True},
         "hotkeys": {"cmd": [PY, "aot3_hotkeys.py", "--port", "8802"], "cwd": os.path.join(MODS, "aot3-hotkeys"), "port": 8802, "optional": True},
