@@ -1,6 +1,6 @@
 {
  "name": "AOT3 Mod Loader",
- "version": "2",
+ "version": "1",
  "requires": [],
  "python": ["pillow==12.3.0"],
  "include": [
