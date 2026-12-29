@@ -552,19 +552,19 @@ class BindingTests(Env):
         self.app.clear("alpha", "talk", "key")
         self.app.bind("beta", "open", "key", "F6")
         out = self.app.defaults("alpha", "talk")
-        t = self.listing(self.app, "alpha")["talk"]
-        self.assertEqual(t["key"]["binding"], "")
-        self.assertIn("F6 is also used for Open (Beta)", t["key"]["note"])
-        self.assertEqual(t["key"]["conflict_with"], {"mod": "beta", "action": "open"})
-        self.assertIn("F6 is also used for Open (Beta)", out["message"])
+        key = self.listing(self.app, "alpha")["talk"]["key"]
+        self.assertEqual((key["binding"], key["conflict_with"]), ("", {"mod": "beta", "action": "open"}))
+        for said in (key["note"], out["message"]):
+            self.assertIn("F6 is also used for Open (Beta)", said)
+        with mock.patch("hotkeys_strings.language", return_value="ja"): self.assertIn("F6 は「Open」", self.listing(self.app, "alpha")["talk"]["key"]["note"])
 
     def test_a_players_choice_beats_another_actions_default(self):
         self.app.clear("beta", "menu", "key")
         self.app.bind("beta", "open", "key", "F8")
         self.assertEqual(self.listing(self.app, "beta")["open"]["key"]["binding"], "F8")
         self.app.defaults("beta", "menu")
-        self.assertEqual(self.listing(self.app, "beta")["menu"]["key"]["binding"], "")
-        self.assertIn("F8 is also used", self.listing(self.app, "beta")["menu"]["key"]["note"])
+        menu = self.listing(self.app, "beta")["menu"]["key"]
+        self.assertTrue(menu["binding"] == "" and "F8 is also used" in menu["note"], menu)
 
     def test_a_hand_edited_store_with_a_bad_value_is_ignored_for_that_value(self):
         os.makedirs(self.data, exist_ok=True)
