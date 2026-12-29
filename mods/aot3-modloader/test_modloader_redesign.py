@@ -52,7 +52,7 @@ class ViewTests(base.Tmp):
         ov = self.overview(plugins=[row(wrong_fix=True)])
         self.assertEqual((ov["level"], ov["stats"]["problems"]), ("bad", 1))
         self.assertIn("Wrong file", ov["problems"][0]["title"])
-        self.assertIn("TitanShiftFix Nexus", ov["problems"][0]["text"])
+        self.assertIn("TitanShift Universal Fix Nexus", ov["problems"][0]["text"])
         self.assertEqual(self.overview(plugins=[row(wrong_fix=True, enabled=False)])["level"], "ok", "switched off")
 
     def test_a_healthy_start_says_everything_works_in_one_sentence(self):

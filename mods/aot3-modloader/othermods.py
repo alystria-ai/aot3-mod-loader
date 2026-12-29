@@ -168,6 +168,12 @@ KNOWN = (
      "line": N_("Another loader for .asi mods."),
      "say": N_("Mod Loader already loads .asi files itself, so you do not need Ultimate ASI Loader. It is parked, because as dinput8.dll "
             "it would take the place of Mod Loader. Put .asi files in the plugins folder.")},
+    # A loader with an interface of its own (AOT3Loader_GetSDK) that its mods look up in the module named dinput8.dll.
+    {"id": "aot3se", "name": "AoT3SE", "nexus": 145, "markers": [(b"AoT3ModLoader_crash.txt", b"foreign dinput8 proxy (early, unchained)")],
+     "where": None, "works": "no",
+     "line": N_("Another loader for .asi mods."),
+     "say": N_("AoT3SE is another loader. It is parked, because as dinput8.dll it would take the place of Mod Loader. "
+            "Nape Focus and Choice Hint need AoT3SE and do nothing without it.")},
 )
 
 # Mods that change the loading threads, the streaming budget or the video memory of the game. Their authors say not to run them
@@ -538,7 +544,7 @@ def wrong_fix(path, game):
 
 def wrong_fix_line():
     """The one plain line of that file."""
-    return tr("This file crashes the game when you transform, because it was made for another edition of Titan Shift. Replace it with the file TitanShiftFix Nexus from the same Nexus page.")
+    return tr("This file crashes the game when you transform, because it was made for another edition of Titan Shift. Replace it with the file TitanShift Universal Fix Nexus from the same Nexus page.")
 
 
 def titan_shift_off(path, game):
@@ -558,8 +564,8 @@ def titan_shift_off(path, game):
         return ""
     fix = present(game).get("titan-shift-fix")
     if not fix:
-        return tr('Titan Shift switched itself off, because it was made for another game version. Get the file TitanShiftFix Nexus from the Nexus page of Fix For Shifts, put it in the plugins folder and restart the game.')
-    return tr('Titan Shift switched itself off, because the fix did not reach it. TitanShift.asi and the file of TitanShiftFix Nexus must both sit directly in the plugins folder. Then restart the game.') if os.path.getctime(fix["_path"]) < os.path.getmtime(newest) else ""
+        return tr('Titan Shift switched itself off, because it was made for another game version. Get the file TitanShift Universal Fix Nexus from the Nexus page of Fix For Shifts, put it in the plugins folder and restart the game.')
+    return tr('Titan Shift switched itself off, because the fix did not reach it. TitanShift.asi and the file of TitanShift Universal Fix Nexus must both sit directly in the plugins folder. Then restart the game.') if os.path.getctime(fix["_path"]) < os.path.getmtime(newest) else ""
 
 
 def older_line():

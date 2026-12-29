@@ -136,11 +136,11 @@ class RepairTests(unittest.TestCase):
         om.repair(g.dir)
         self.assertEqual((g.get("dxgi.dll"), g.get("dinput8.dll"), loaded(g)), (reshade, LOADER, []))
 
-    def test_old_hook_is_parked(self):
-        g = self.game(OLD_HOOK)
-        om.repair(g.dir)
-        self.assertEqual(g.get("aot3mods/other-dinput8/old AOT3 Hook/dinput8.dll"), OLD_HOOK)
-        self.assertEqual(g.get("dinput8.dll"), LOADER)
+    def test_old_hook_and_another_loader_are_parked(self):
+        for data, name in ((OLD_HOOK, "old AOT3 Hook"), (fake(b"AoT3ModLoader_crash.txt foreign dinput8 proxy (early, unchained)"), "AoT3SE")):
+            g = self.game(data)
+            om.repair(g.dir)
+            self.assertEqual((g.get(f"aot3mods/other-dinput8/{name}/dinput8.dll"), g.get("dinput8.dll")), (data, LOADER))
 
     def test_missing_dinput8_is_restored(self):
         g = self.game(None)
@@ -452,12 +452,12 @@ class OlderGameTests(unittest.TestCase):
         mlui_mods.add_known_notes(paths, [row])
         chip, tone, text = mlui_view.plugin_status(row)
         self.assertEqual((chip, tone), ("Wrong file", "bad"))
-        self.assertIn("TitanShiftFix Nexus", text)
+        self.assertIn("TitanShift Universal Fix Nexus", text)
 
     def test_a_titan_shift_that_switched_itself_off_says_what_to_do(self):
         import mlui_view
         off = b"12:00:01 Titan Shift 1.1.4\n12:00:01 this is not the game version the mod was made for (build 1 / 2, made for 3 / 4). The mod stays off, the game runs as always.\n"
-        for log, fix, later, part in ((None, False, 0, ""), (off, False, 0, "Get the file TitanShiftFix Nexus"), (off, True, 60, "directly in the plugins folder"),
+        for log, fix, later, part in ((None, False, 0, ""), (off, False, 0, "Get the file TitanShift Universal Fix Nexus"), (off, True, 60, "directly in the plugins folder"),
                                       (off, True, -60, ""), (off + b"12:00:27 keys F10 / F11\n", True, 60, "")):
             g = self.game()
             titan = g.put("plugins/TitanShift.asi", TITAN + OLD)
