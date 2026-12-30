@@ -443,7 +443,7 @@ for line in sys.stdin:
 
 # ---------------------------------------------------------------- Sites
 # Tests for the patch spots of AOT3 Hook (src\siteguard.h, src\hook_sites.h, src\bytepatch.h), with no game and no game folder.
-FULL_EXE = os.path.join(ROOT, "fullgame", "AOT3.exe")
+FULL_EXE = aot3_testguard.dev("fullgame", "AOT3.exe")
 NAMES = [p[0] for p in make_sites.HOOK_PATCHES]
 # the bytes each patch writes (bytepatch.h)
 REPL = {"patch.pause_state5": b"\xEB\x41", "patch.suspend_guard": b"\xEB\x3A", "patch.dispatch_activate": b"\x90\x90",

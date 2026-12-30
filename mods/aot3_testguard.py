@@ -54,6 +54,12 @@ _LOOPBACK = {"127.0.0.1", "localhost", "::1", "0.0.0.0", ""}
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
 
 
+def dev(*parts):
+    """The path of a big file or folder that git does not hold (the game exe, downloads, built zips): in this checkout, else below the folder AOT3_DEV."""
+    near, far = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *parts), os.environ.get("AOT3_DEV")
+    return near if os.path.exists(near) or not far else os.path.join(far, *parts)
+
+
 def away_only(cls):
     """Class decorator for tests that start a real window process: Tk's window is in front for a moment even while hidden, which takes the keyboard from
     whoever is typing. They are skipped while the PC had input in the last 10 minutes. AOT3_WINDOW_TESTS=1 runs them anyway."""

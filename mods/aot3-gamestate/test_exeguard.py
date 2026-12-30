@@ -28,7 +28,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-FULL_EXE = os.path.join(ROOT, "fullgame", "AOT3.exe")
+FULL_EXE = aot3_testguard.dev("fullgame", "AOT3.exe")
 sys.path.insert(0, HERE)
 import aot3_gamestate as ag  # noqa: E402  (also puts the helpers folder on sys.path)
 import exe_sites  # noqa: E402
@@ -272,7 +272,7 @@ STOCK_SHA = next(iter(ag.SUPPORTED_EXE))
 
 # Another game version: 1.02, where everything was until 22 Dec 2026. The search itself is AOT3 Hook's (mods\\aot3-hook\\test_sitefind.py),
 # here its result file is written by hand from the known addresses.
-OLD_EXE = os.path.join(ROOT, "fullgame", "AOT3-1.02-7025ed92.exe")
+OLD_EXE = aot3_testguard.dev("fullgame", "AOT3-1.02-7025ed92.exe")
 OLD_AT = {"units.vtable": 0x3cbeb18, "save.root": 0x33cae10, "bonds.level.entry": 0x329a880, "bonds.level.slot": 0x329a8c0, "pause.setworld": 0x336a900,
           "speed.getscale": 0x3402060, "pause.enter": 0x34f31d0, "pause.vtable": 0x3c9f500, "identity.actor": 0x3403480, "freeze.getdt": 0x3407fb0, "freeze.latch": 0x3371d50}
 OLD_ROOT, OLD_LOG = 0x3F675D8, 0x3F9AF18

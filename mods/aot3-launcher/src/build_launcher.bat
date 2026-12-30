@@ -1,6 +1,7 @@
 @echo off
 rem Builds AOT3 Launcher: build\aot3_launcher.dll, copied to ..\aot3_launcher.dll (the shipped copy). Needs Visual Studio 2022 Community.
-call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul
+if not defined VCVARS64 set "VCVARS64=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+call "%VCVARS64%" >nul
 if errorlevel 1 exit /b 1
 cd /d "%~dp0"
 if not exist build mkdir build

@@ -1,7 +1,8 @@
 @echo off
 rem Builds AOT3 Mod Loader: build\dinput8.dll, copied to ..\dinput8.dll (the shipped copy). Needs Visual Studio 2022 Community.
 rem /MT links the C runtime in, so the loader needs nothing but Windows itself.
-call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul
+if not defined VCVARS64 set "VCVARS64=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+call "%VCVARS64%" >nul
 if errorlevel 1 exit /b 1
 cd /d "%~dp0"
 if not exist build mkdir build

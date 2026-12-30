@@ -1,6 +1,6 @@
 """The C++ test programs are built once per change of their sources, not in every run (each build took 5 to 20 seconds of the compiler).
 
-build(bat, folder, ...) runs a build batch file of a test. What it made is kept in %LOCALAPPDATA%\\aot3-test-builds under a hash of the batch
+build(bat, folder, ...) runs a build batch file of a test. What it made is kept in %LOCALAPPDATA%\\aot3-test-builds (or AOT3_TEST_BUILDS) under a hash of the batch
 file and of every source in the folders and beside the batch file. The next run with the same hash copies it back. Tests only.
 
 make(...) writes that batch file for a list of programs, and python_host(...) makes a folder with a python.exe that stands in for the game."""
@@ -16,13 +16,12 @@ import tempfile
 import time
 import unittest
 
-LANE = bool(os.environ.get("TEST_LANE"))        # a test machine without a compiler: the kept programs come with the checkout
-CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "test-builds") if LANE else os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "aot3-test-builds")
+CACHE = os.environ.get("AOT3_TEST_BUILDS") or os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "aot3-test-builds")
 SOURCES = (".cpp", ".c", ".h", ".inc", ".def")
 KEEP_DAYS = 14
-VCVARS = r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+VCVARS = os.environ.get("VCVARS64") or r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
 NO_WINDOW = 0x08000000
-needs_studio = unittest.skipUnless(LANE or os.path.exists(VCVARS), "Visual Studio 2022 Community is not installed")
+needs_studio = unittest.skipUnless(os.path.exists(VCVARS), "Visual Studio 2022 Community is not installed")
 
 
 def _files(top):
@@ -53,8 +52,6 @@ def build(bat, *folders):
         shutil.copytree(kept, top, dirs_exist_ok=True)
         os.utime(kept)
         return subprocess.CompletedProcess([bat], 0, "from " + kept, "")
-    if LANE:
-        raise unittest.SkipTest("the C++ test program is not built yet")
     before = set(_files(top))
     done = subprocess.run(["cmd", "/c", bat], cwd=top, creationflags=NO_WINDOW, capture_output=True, text=True, timeout=600)
     made = [p for p in _files(top) if p not in before and p.lower().endswith((".exe", ".dll", ".lib", ".bin"))]

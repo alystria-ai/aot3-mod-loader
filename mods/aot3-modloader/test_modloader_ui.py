@@ -1309,7 +1309,7 @@ class RealWindow(Tmp):
 
     def setUp(self):
         super().setUp()
-        self.screen = ui.shot_screen()
+        self.screen = (0, 0) if os.environ.get("OWN_DESKTOP") else ui.shot_screen()      # nobody sees a desktop of its own
         if not self.screen:
             self.skipTest("DISPLAY9, the invisible screen, is not there or is switched off")
         self.demo = os.path.join(self.tmp, "demo")
@@ -1388,8 +1388,8 @@ class RealWindow(Tmp):
         self.assertTrue(visible)
         rect = wintypes.RECT()
         win.user32.GetWindowRect(hwnd, ctypes.byref(rect))
-        left, top, w, h = win.monitors()["DISPLAY9"]
-        self.assertTrue(left <= rect.left < left + w and top <= rect.top < top + h, "the window is not on DISPLAY9")
+        left, top, w, h = next(m[:4] for m in win.monitors().values() if tuple(m[:2]) == tuple(self.screen))
+        self.assertTrue(left <= rect.left < left + w and top <= rect.top < top + h, "the window is not on the screen nobody sees")
         # L16-5: a normal title bar, minimize, maximize and close, no tool window
         style = win.user32.GetWindowLongW(hwnd, -16) & 0xFFFFFFFF
         ex = win.user32.GetWindowLongW(hwnd, -20) & 0xFFFFFFFF

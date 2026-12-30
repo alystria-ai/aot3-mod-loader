@@ -7,7 +7,7 @@ downloads reads bytes only and is skipped when the downloads folder is absent.
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from aot3_testguard import here  # noqa: E402  first, it keeps the tests off the live data folder
+from aot3_testguard import dev, here  # noqa: E402  first, it keeps the tests off the live data folder
 import glob
 import tempfile
 try:    # the temp folders of this process are deleted when it ends (mods/aot3_tempclean.py)
@@ -121,14 +121,13 @@ class RepairTests(unittest.TestCase):
 
     @here
     def test_the_real_file_of_nexus_17_is_the_pinned_one(self):
-        rel = os.path.join("downloads", "nexus-17-2026-12-11", "x", "dinput8.dll")
-        found = [p for p in (os.path.join(HERE, "..", "..", rel), os.path.join(os.environ.get("AOT3_DEV", ""), rel)) if os.path.isfile(p)]
-        if not found:
+        found = dev("downloads", "nexus-17-2026-12-11", "x", "dinput8.dll")
+        if not os.path.isfile(found):
             self.skipTest("the Stutter Reduction download is not here (developer machine only)")
         import hashlib
-        with open(found[0], "rb") as f:
+        with open(found, "rb") as f:
             self.assertEqual(hashlib.sha256(f.read()).hexdigest(), om.STUTTER_PINNED[0])
-        self.assertTrue(om.identify(found[0])["patches"])
+        self.assertTrue(om.identify(found)["patches"])
 
     def test_reshade_named_dinput8_becomes_dxgi_beside_its_settings(self):
         reshade = fake(b"ReShadeVersion\0crosire's ReShade version")
@@ -474,7 +473,7 @@ class OlderGameTests(unittest.TestCase):
 
     @here
     def test_the_real_fix_files(self):
-        root = os.path.join(real_new_downloads(), "requirers-2026-12-23")
+        root = os.path.join(dev("downloads"), "requirers-2026-12-23")
         titan = glob.glob(os.path.join(root, "24-188", "x", "**", "*.asi"), recursive=True)
         if not titan:
             self.skipTest("the files are not here")
@@ -502,34 +501,3 @@ class OlderGameTests(unittest.TestCase):
         both = mlui_view.plugin_status(dict(row, overlap=["Thunder Spear"]))[2]
         self.assertIn("Look for an update", both)
         self.assertIn("Thunder Spear", both)
-
-
-def real_downloads():
-    root = os.path.join(HERE, "..", "..", "downloads", "nexus-compat-2026-12-14")
-    return os.path.abspath(root)
-
-
-def real_new_downloads():
-    return os.path.abspath(os.path.join(HERE, "..", "..", "downloads"))
-
-
-@here
-@unittest.skipUnless(os.path.isdir(real_downloads()), "Nexus downloads not present")
-class RealFilesTests(unittest.TestCase):
-    """Reads the real mods' files as bytes. Nothing is loaded or run."""
-
-    def find(self, pattern):
-        hits = glob.glob(os.path.join(real_downloads(), pattern), recursive=True)
-        if not hits:
-            self.skipTest("no file for " + pattern)
-        return hits[0]
-
-    def check(self, pattern, mod_id):
-        found = om.identify(self.find(pattern))
-        self.assertIsNotNone(found, pattern)
-        self.assertEqual(found["id"], mod_id)
-
-    def test_titan_shift_both_files(self):
-        self.check("24/**/TitanShift.asi", "titan-shift")
-        for p in glob.glob(os.path.join(real_downloads(), "24", "**", "dinput8.dll"), recursive=True):
-            self.assertEqual(om.identify(p)["id"], "titan-shift")

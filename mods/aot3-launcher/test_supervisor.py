@@ -10,6 +10,7 @@ import aot3_testguard  # noqa: E402,F401  first, it keeps the tests off the live
 import aot3_testhttp as testhttp  # noqa: E402
 import base64
 import contextlib
+import ctypes
 import io
 import json
 import shutil
@@ -159,6 +160,8 @@ class RuntimeTests(Base):
     def priority_of(self, part):
         """The priority classes (Windows GetPriorityClass) of a part started by spawn: at its start, of a program it starts then, and after it opened
         its port (the five seconds after that are taken out)."""
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.SetPriorityClass(ctypes.c_void_p(-1), 0x20)      # a part takes over the idle class of a test machine
         script = os.path.join(self.work, "prio_dump.py")
         with open(script, "w") as f:
             f.write("import ctypes, socket, subprocess, sys, threading\nk = ctypes.WinDLL('kernel32')\nk.GetPriorityClass.argtypes = [ctypes.c_void_p]\n"
@@ -171,13 +174,11 @@ class RuntimeTests(Base):
         self.assertEqual(proc.wait(timeout=30), 0)
         return json.loads(open(os.path.join(self.work, "prio.txt")).read())
 
-    @unittest.skipIf(os.environ.get("TEST_LANE"), "that machine holds every process at idle priority")
     def test_a_part_starts_at_normal_priority_and_goes_below_once_it_is_up_so_the_game_wins_when_the_cpu_is_short(self):
         self.assertEqual(self.priority_of({}), [0x20, 0x4000, 0x4000])          # NORMAL_PRIORITY_CLASS, then BELOW_NORMAL_PRIORITY_CLASS
         self.assertEqual(comp.part_priority_flags({}), comp.BELOW_NORMAL_PRIORITY_CLASS)
 
     @needs_ai
-    @unittest.skipIf(os.environ.get("TEST_LANE"), "that machine holds every process at idle priority")
     def test_the_voice_server_keeps_the_normal_priority_it_plays_audio_itself(self):
         self.assertEqual(self.priority_of({"priority": "normal"}), [0x20] * 3)      # NORMAL_PRIORITY_CLASS
         self.assertEqual(comp.parts()["tts"].get("priority"), "normal")

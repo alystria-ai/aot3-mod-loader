@@ -212,8 +212,8 @@ class LayerTests(unittest.TestCase):
 class GameFilesTests(unittest.TestCase):
     """The game's own archive on this PC (skipped elsewhere): the table read through the layering is the shipped name_ids.json. The key
     places are read from the copy of the exe in fullgame, never from the game's own exe."""
-    GAME = r"E:\SteamLibrary\steamapps\common\AOT3"
-    EXE = os.path.join(os.environ.get("AOT3_DEV") or os.path.dirname(os.path.dirname(HERE)), "fullgame", "AOT3.exe")
+    GAME = os.environ.get("AOT3_GAME") or r"E:\SteamLibrary\steamapps\common\AOT3"
+    EXE = aot3_testguard.dev("fullgame", "AOT3.exe")
 
     def test_the_stock_table_of_the_real_game_matches_name_ids_json(self):
         if not (os.path.isfile(os.path.join(self.GAME, "asset", "archive", "data1.arc")) and os.path.isfile(self.EXE)):

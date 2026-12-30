@@ -32,7 +32,7 @@ LOADER = os.path.join(HERE, "dinput8.dll")
 HOOK = os.path.join(MODS, "aot3-hook", "aot3_hook.dll")
 AI = os.path.join(MODS, "aot3-ai-plugin", "aot3_ai.dll")
 OLD_HOOK = os.path.join(os.path.dirname(MODS), "prototype", "focusmod", "v27", "dinput8.dll")
-THAI_ZIP = os.path.join(os.path.dirname(MODS), "downloads", "nexus-mod5-thaimod-1.1", "*.zip")
+THAI_ZIP = os.path.join(aot3_testguard.dev("downloads", "nexus-mod5-thaimod-1.1"), "*.zip")
 REAL_STUTTER_SHA = "907eed43c0eaceca8f4af4346897587c5a98783a0c0315f23baee10b14cabc42"      # Stutter Reduction 1.0, the one file the loader runs a patch for
 FAKES = {"early": "/DFAKE_EARLY", "proxy": "/DFAKE_PROXY", "plain": "", "fail": "/DFAKE_FAIL",
          "proxy_pass": "/DFAKE_PROXY /DFAKE_PROXY_PASS", "proxy_bare": "/DFAKE_PROXY /DFAKE_PROXY_BARE",

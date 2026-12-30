@@ -36,9 +36,9 @@ from mlui_paths import Paths  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.path.join(HERE, "src")
 LOADER = os.path.join(HERE, "dinput8.dll")
-REAL_GAME = r"E:\SteamLibrary\steamapps\common\AOT3"
-REAL_EXE = os.path.join(ROOT, "fullgame", "AOT3.exe")
-ANIME = os.path.join(ROOT, "downloads", "nexus-16-anime-names-2.0", "extracted")
+REAL_GAME = os.environ.get("AOT3_GAME") or r"E:\SteamLibrary\steamapps\common\AOT3"
+REAL_EXE = aot3_testguard.dev("fullgame", "AOT3.exe")
+ANIME = aot3_testguard.dev("downloads", "nexus-16-anime-names-2.0", "extracted")
 
 
 sys.path.insert(0, os.path.dirname(HERE))
@@ -424,17 +424,13 @@ class FileModTests(unittest.TestCase):
 # Proof on the real files, with no game: Stutter Reduction 1.0's own dinput8.dll (Nexus mod 17) is loaded the way Mod Loader loads it,
 # then its gate and its patch are called by the same code the loader uses (src\patchproxy.h) on a COPY of fullgame\AOT3.exe that is mapped
 # into the test program as a copy on write image. The copy on disk is never written and the installed game is never touched.
-MAIN = os.environ.get("AOT3_DEV") or ROOT         # the folder with the big files that git does not hold
 DLL_SHA = "907eed43c0eaceca8f4af4346897587c5a98783a0c0315f23baee10b14cabc42"
 EXE_SHA_PREFIX = "7025ed92"
 
 
 def find(*parts):
-    for base in (ROOT, MAIN):
-        p = os.path.join(base, *parts)
-        if os.path.isfile(p):
-            return p
-    return None
+    p = aot3_testguard.dev(*parts)
+    return p if os.path.isfile(p) else None
 
 
 DLL = find("downloads", "nexus-17-2026-12-11", "x", "dinput8.dll")
