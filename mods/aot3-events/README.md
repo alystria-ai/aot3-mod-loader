@@ -1,6 +1,6 @@
 # AOT3 Events
 
-A small local service that turns what AOT3 Game State sees into events. Other mods subscribe to them instead of each watching the screen and the unit list on their own. It only reads. It never touches the game or your saves.
+A small local service that turns what AOT3 Game State sees into events. Other mods subscribe to them instead of each watching the screen and the unit list on their own. It only reads.
 
 Version 0.1.0. Requires **AOT3 Game State 0.1.0** and Python 3.12 on Windows. No other packages.
 

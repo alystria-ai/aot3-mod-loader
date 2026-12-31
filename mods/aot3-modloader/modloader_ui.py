@@ -2998,7 +2998,7 @@ class App:
         words.pack(side="left", fill="x")
         eyebrow(words, th, "Help").pack(anchor="w")
         label(words, th, "How to add a mod", "title", anchor="w").pack(anchor="w", pady=(th.u(2), th.u(2)))
-        label(words, th, "This works for almost every mod. Your saves are never touched.", "body", "muted", anchor="w").pack(anchor="w")
+        label(words, th, "This works for almost every mod.", "body", "muted", anchor="w").pack(anchor="w")
         steps = tk.Frame(inner, bg=c["panel"])
         steps.pack(fill="x", pady=(th.u(16), th.u(4)))
         for i, (num, head, text) in enumerate(view.HOW_TO_ADD):

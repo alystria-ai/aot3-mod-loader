@@ -77,7 +77,7 @@ m[0:256] = bytes(256)
 
 ## Uninstall
 
-Delete `plugins\aot3_hook.dll` (and `aot3hook.ini` if you made it). Nothing else in the game is changed, and saves are never touched.
+Delete `plugins\aot3_hook.dll` (and `aot3hook.ini` if you made it).
 
 ## For mod authors
 

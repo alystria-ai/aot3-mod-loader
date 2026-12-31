@@ -96,8 +96,7 @@ GROUPS = [
                 "game's own pause on focus loss.", native=True, section="hook", file_key="background"),
     ], file=HOOK),
     Group("Debug", "Debug", "Tools for mod authors.", [
-        Setting("AllowMemoryReads", "bool", True, "Raw address watches and memory dumps read the game's memory. Read only, "
-                "nothing is ever written to the game."),
+        Setting("AllowMemoryReads", "bool", True, "Raw address watches and memory dumps read the game's memory."),
         Setting("VerboseLog", "bool", False, "The window writes more lines to its own log, modloader_ui.log."),
     ]),
     Group("CrashDump", "Crash dumps", "What dinput8.dll does when the game crashes. Read at game start.", [
@@ -108,8 +107,8 @@ GROUPS = [
         Setting("KeepDumps", "int", 5, "This window deletes older crash dumps beyond this many.", lo=1, hi=100),
     ]),
     Group("FileMods", "File mods", "Mods in aot3mods\\files that change game files while the game runs. Read at game start.", [
-        Setting("Enable", "bool", True, "Let the game read the files of the file mods that are on, in place of its own. The game's "
-                "own files are never changed. Off, the game reads only its own files.", native=True, label="Use file mods"),
+        Setting("Enable", "bool", True, "Let the game read the files of the file mods that are on, in place of its own. "
+                "Off, the game reads only its own files.", native=True, label="Use file mods"),
     ]),
 ]
 # Hooks keeps its own section name in aot3hook.ini
