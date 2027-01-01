@@ -9,7 +9,7 @@ on the left under the wings emblem, with a status card at its foot. Cards, butto
 mlui_art.py draws at run time (Tk itself has no rounded corners).
 
 The supervisor of AOT3 Launcher starts it hidden with the game (part "modloaderui", port 8805). It shows on its key (an AOT3
-Hotkeys action, Ctrl+F10 by default) or at game start when [GUI] OpenAtStart=1 (it waits until the game window exists, then
+Hotkeys action, F3 by default) or at game start when [GUI] OpenAtStart=1 (it waits until the game window exists, then
 shows beside it). It never takes the focus: it is shown with SW_SHOWNOACTIVATE and raised with SWP_NOACTIVATE, on its key too, and
 the player clicks it to use it. The same key hides it again, from the game and from the window itself (shown or hidden is what
 counts, not who has the focus), and so does Esc. Closing the window only hides it, the part ends with the game.
@@ -2584,7 +2584,7 @@ class KeybindsPage(Page):
         self.toggle_note.configure(text=(tr("Set on the Hotkeys page like every other key, a controller button works too.")
                                          if not err else tr("AOT3 Hotkeys is not running, so the window watches [GUI] ToggleKey "
                                                             "of ModLoader-settings.ini itself while the game is in front.")) + " " +
-                                   tr("UE4SS uses Ctrl+O for its window, Ctrl+F10 stays clear of the game's keys."))
+                                   tr("UE4SS uses Ctrl+O for its window, F3 stays clear of the game's keys."))
 
     def on_show(self):
         self.render()

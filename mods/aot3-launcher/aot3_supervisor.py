@@ -49,7 +49,7 @@ the mod is in the last column. A part is "required" when its mod folder is insta
   talk       keys F6, F7 and F8     8798   required. Also runs the speak up loop (aot3_speakup.py) as a thread, so speak up
                                            is no part of its own. It needs events and does nothing while speakup_on is off
   manager    Companion Manager page 8799   optional (F8 opens it in the browser)   AI Companions
-  modloaderui  Mod Loader window    8805   optional (hidden until its key, Ctrl+F10)   Mod Loader
+  modloaderui  Mod Loader window    8805   optional (hidden until its key, F3)   Mod Loader
 mods.txt in the mods folder switches parts off (`events : 0`), and supervisor.control in the logs folder asks a running
 supervisor to restart, stop or start a part. Both are described in supervisor_control.py.
 Another author's mod lists its parts in <its folder>/parts.json: {"format": 1, "parts": [{"name": "x", "script": "x.py", "port": 8900,

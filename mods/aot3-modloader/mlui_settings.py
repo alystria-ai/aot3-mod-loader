@@ -69,7 +69,7 @@ GROUPS = [
     Group("GUI", "Window", "This window, like the UE4SS GUI.", [
         Setting("OpenAtStart", "bool", False, "Show this window when the game starts: it waits until the game window exists and opens "
                 "beside it. It never takes the focus.", label="Open at game start"),
-        Setting("ToggleKey", "key", "Ctrl+F10", "The key that shows and hides this window. While AOT3 Hotkeys runs, change it on the "
+        Setting("ToggleKey", "key", "F3", "The key that shows and hides this window. While AOT3 Hotkeys runs, change it on the "
                 "Hotkeys page instead, this one is the fallback.", label="Show and hide key"),
         Setting("FontScale", "float", 1.0, "Text size, 1 is normal.", lo=0.75, hi=2.0),
         Setting("AlwaysOnTop", "bool", False, "Keep this window above other windows."),
@@ -247,7 +247,7 @@ def parse(setting, raw):
         return None, tr("%s takes one of %s.") % (tr(setting.label), ", ".join(tr(c) for c in setting.choices))
     if k == "key":
         if not re.match(r"^((Ctrl|Alt|Shift)\+)*[A-Za-z0-9]+$", text):
-            return None, tr("%s takes a key such as Ctrl+F10.") % tr(setting.label)
+            return None, tr("%s takes a key such as F3.") % tr(setting.label)
         return text, None
     return text, None
 
@@ -269,6 +269,8 @@ def load(paths):
             src = "aot3hook.ini" if s.file == HOOK else "ModLoader-settings.ini"
             if raw is None and s.old_key:
                 raw, src = old.get("loader", s.old_key), "plugins\\aot3_modloader.ini"
+            if s.key == "ToggleKey" and raw == "Ctrl+F10":
+                raw = None                       # the default up to 1.0.47, written by every save
             v, err = parse(s, raw) if raw is not None else (None, "missing")
             values[(g.name, s.key)] = s.default if err else v
             sources[(g.name, s.key)] = "default" if err else src
@@ -280,7 +282,7 @@ def defaults():
 
 
 HEADER = ["Mod Loader settings for Attack on Titan 3, like UE4SS-settings.ini.",
-          "The Settings tab of the Mod Loader window (Ctrl+F10) writes this file. A missing key means its default.",
+          "The Settings tab of the Mod Loader window (F3) writes this file. A missing key means its default.",
           "Keys marked [native] are read by dinput8.dll at game start, the rest by the window."]
 
 

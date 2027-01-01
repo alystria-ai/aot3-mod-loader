@@ -177,7 +177,7 @@ class SettingsTests(Tmp):
         values, sources = cfg.load(self.paths)
         self.assertEqual(values[("Plugins", "DelayMs")], 3000)
         self.assertTrue(values[("CrashDump", "EnableDumping")])
-        self.assertEqual(values[("GUI", "ToggleKey")], "Ctrl+F10")
+        self.assertEqual(values[("GUI", "ToggleKey")], "F3")
         self.assertEqual(set(sources.values()), {"default"})
 
     def test_save_writes_every_group_with_help_and_reads_back_the_same(self):
@@ -195,6 +195,8 @@ class SettingsTests(Tmp):
         self.assertIn("; [native] How long after the game starts", text)
         again, _ = cfg.load(self.paths)
         self.assertEqual(again, values)
+        self.put("ModLoader-settings.ini", text.replace("ToggleKey = F3", "ToggleKey = Ctrl+F10"))
+        self.assertEqual(cfg.load(self.paths)[0], values)             # the key of older versions was written by every save
 
     def test_a_rewrite_keeps_comments_unknown_keys_and_inline_comments(self):
         self.put("ModLoader-settings.ini", "; my own note\n[Plugins]\nDelayMs=100 ; fast please\nMyKey=7\n\n[Other]\nx=1\n")
@@ -719,10 +721,10 @@ class KeyTests(unittest.TestCase):
         self.assertFalse(problem)
         clean, errors, warns = hk.validate_decl(doc, rules, 8802)
         self.assertEqual(errors, [])
-        self.assertEqual(clean["actions"][0]["default"], "Ctrl+F10")
+        self.assertEqual(clean["actions"][0]["default"], "F3")
         # the default does not clash with another mod's declared default
         taken = {r["key"] for r in keys.rows_from_files(MODS) if r["mod"] != keys.MOD_ID and r["key"]}
-        self.assertNotIn("Ctrl+F10", taken)
+        self.assertNotIn("F3", taken)
         for a in doc["actions"]:
             human_text_ok(self, a["label"], a["id"])
             human_text_ok(self, a["help"].replace("Hot reload:", "Hot reload"), a["id"])
@@ -915,14 +917,14 @@ class WindowTests(Tmp):
     def test_the_key_works_inside_the_window_too_and_follows_the_binding(self):
         app = self.make_app(pages=())
         self.assertEqual(keys.tk_sequence("Ctrl+F10"), "<Control-Key-F10>")
-        self.assertEqual(app._toggle_seq, "<Control-Key-F10>")
-        self.assertTrue(app.root.bind_all("<Control-Key-F10>"))
+        self.assertEqual(app._toggle_seq, "<Key-F3>")
+        self.assertTrue(app.root.bind_all("<Key-F3>"))
         self.assertTrue(app.root.bind_all("<Escape>"))
         # the player rebinds the key on the Hotkeys page: the window follows
         app.handle(("actions", [{"mod": "modloader", "id": "toggle", "key": "Ctrl+F9", "pad": "", "label": "x", "kind": "press",
                                  "source": "you", "note": "", "mod_title": "Mod Loader"}], None))
         self.assertEqual(app._toggle_seq, "<Control-Key-F9>")
-        self.assertFalse(app.root.bind_all("<Control-Key-F10>"))
+        self.assertFalse(app.root.bind_all("<Key-F3>"))
         self.assertTrue(app.root.bind_all("<Control-Key-F9>"))
         # no key at all, or a bare letter that would take the key from the text boxes: nothing is bound
         app.handle(("actions", [{"mod": "modloader", "id": "toggle", "key": "", "pad": "", "label": "x", "kind": "press",
@@ -943,19 +945,19 @@ class WindowTests(Tmp):
             dropped by a window that has no focus, so the bound script is evaluated with its %-fields filled in."""
             script = app.root.bind_all(sequence)
             self.assertTrue(script, sequence)
-            fields = {"%W": ".", "%T": "2", "%K": "F10", "%A": "{}", "%E": "0"}
+            fields = {"%W": ".", "%T": "2", "%K": "F3", "%A": "{}", "%E": "0"}
             try:
                 app.root.tk.eval(re.sub(r"%[#bfhkstwxyAEKNWTXYD]", lambda m: fields.get(m.group(0), "0"), script))
             except tkinter.TclError as exc:                          # "break" outside a loop: the callback answered break, as it should
                 self.assertIn("break", str(exc))
         with mock.patch.object(win, "hide_window"):
-            press("<Control-Key-F10>")
+            press("<Key-F3>")
             self.assertFalse(app.visible)
             app.visible = True
             press("<Escape>")
             self.assertFalse(app.visible)
             with mock.patch.object(win, "show_no_activate"), mock.patch.object(win, "set_no_activate"),                     mock.patch.object(win, "raise_no_activate"), mock.patch.object(win, "set_topmost"):
-                press("<Control-Key-F10>")                   # hidden: the same key shows it
+                press("<Key-F3>")                   # hidden: the same key shows it
                 self.assertTrue(app.visible)
                 app.visible = False
 
@@ -1095,7 +1097,7 @@ class WindowTests(Tmp):
         self.assertGreaterEqual(w - 16, 900)                                                    # still a usable size
 
     def show(self, geometry, work, game=None):
-        """Shows a window with this saved geometry the way the Ctrl+F10 key does (the Windows calls that would map it are quiet). Returns it and its place."""
+        """Shows a window with this saved geometry the way the F3 key does (the Windows calls that would map it are quiet). Returns it and its place."""
         quiet = lambda *a, **k: None                                                           # noqa: E731
         app = self.make_app(pages=(), geometry=geometry)
         with mock.patch.object(win, "find_game_window", lambda title: game), \
@@ -1114,7 +1116,7 @@ class WindowTests(Tmp):
 
     @here
     def test_the_first_show_with_nothing_saved_goes_beside_the_game_not_over_its_left_part(self):
-        # Ctrl+F10 opened the window at Tk's own place 260,260, which covered the left 420 px of the game
+        # The key opened the window at Tk's own place 260,260, which covered the left 420 px of the game
         game = (900, 347, 2266, 1115)
         app, first = self.show("1100x700", (0, 0, 3440, 1440), (4321, game))
         self.assertTrue(app._placed)

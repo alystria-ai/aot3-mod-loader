@@ -75,7 +75,7 @@ Several mods want the file name `dinput8.dll`, and only one such file can sit be
 | An `.asi` mod | `plugins\asi\`, `plugins\`, `scripts\` or the game folder | Loaded like a plugin. No `version.dll` ASI loader is needed. |
 | A plain `dinput8.dll` put directly in `plugins\` | as before | Keeps running exactly as it always did: early, DirectInput not routed through it. THAIMOD works this way. |
 
-**Switches.** Each outside mod shows in the Mods tab of the Mod Loader window (Ctrl+F10) as "other mod's dinput8.dll", with these choices. They count from the next game start.
+**Switches.** Each outside mod shows in the Mods tab of the Mod Loader window (F3) as "other mod's dinput8.dll", with these choices. They count from the next game start.
 
 | Switch | What it does |
 |---|---|
@@ -131,7 +131,7 @@ Some mods are not code but changed game files: a renamed cast, a texture, a lang
 
 If you installed the mod the old way before (by copying files over the game's files), run Steam "Verify integrity of game files" once first to get the stock files back, then install it again as above.
 
-**Switch.** Open the Mod Loader window (Ctrl+F10) and go to the Mods tab. The section "File mods" has one card per mod. Each card has an on and off switch, a line that says what the mod does (replaces N game files, adds N files, changes N archive entries), Load earlier and Load later buttons and an open folder button. A change counts from the next game start.
+**Switch.** Open the Mod Loader window (F3) and go to the Mods tab. The section "File mods" has one card per mod. Each card has an on and off switch, a line that says what the mod does (replaces N game files, adds N files, changes N archive entries), Load earlier and Load later buttons and an open folder button. A change counts from the next game start.
 
 **Order and conflicts.** `aot3mods\files\filemods.txt` holds one line per mod, `Name : 1` (on) or `Name : 0` (off). A mod lower in the list wins when two mods change the same file or the same archive entry. Mods that are not listed come after the listed ones, in name order, and are on. The window writes this file for you, and you can edit it by hand too. A card says when there is a conflict: "wins over X on <file>", or "X wins on N archive entries of data4.arc".
 
@@ -150,7 +150,7 @@ If you installed the mod the old way before (by copying files over the game's fi
 
 ### The Mod Loader window
 
-Press **Ctrl+F10** in the game to open or close the Mod Loader window (title "Mod Loader for Attack on Titan 3"). It is a separate window beside the game, in the spirit of the UE4SS window, and it is part of this download: it needs neither Menu Creation nor AI Companions. The same key closes it again, from the game and with the window in front, and so does Esc. The window never takes the focus: it is shown without being activated, so the game keeps the keyboard until you click the window yourself. The key is an action of AOT3 Hotkeys, so it can be rebound there. To open the window with every game start, turn on Open at game start on its Settings tab: it waits until the game window exists, then opens beside it, still without taking the focus. The title bar has the normal minimize, maximize and close buttons. The very first time it opens (nothing saved yet, or the saved place is on a screen that is gone) it goes beside the game window, inside the work area of the game's screen, and not over the left part of the game. After that it opens where you left it.
+Press **F3** in the game to open or close the Mod Loader window (title "Mod Loader for Attack on Titan 3"). It is a separate window beside the game, in the spirit of the UE4SS window, and it is part of this download: it needs neither Menu Creation nor AI Companions. The same key closes it again, from the game and with the window in front, and so does Esc. The window never takes the focus: it is shown without being activated, so the game keeps the keyboard until you click the window yourself. The key is an action of AOT3 Hotkeys, so it can be rebound there. To open the window with every game start, turn on Open at game start on its Settings tab: it waits until the game window exists, then opens beside it, still without taking the focus. The title bar has the normal minimize, maximize and close buttons. The very first time it opens (nothing saved yet, or the saved place is on a screen that is gone) it goes beside the game window, inside the work area of the game's screen, and not over the left part of the game. After that it opens where you left it.
 
 **It answers "is it working?" first.** The top of every tab shows one status word (Everything is working, One problem to fix, Ready, the game is not running), whether the game runs, and how many mods are on. A click on the status opens the Overview, which says the same in a sentence, lists each problem in plain words with what to do and a button for it (open the crash folder, show the plugin that failed), and keeps a checklist: game found, Mod Loader installed, plugins loaded, mods running, crash files. The Help button, or F1, opens "How to add a mod" in four steps with buttons that open the right folders.
 

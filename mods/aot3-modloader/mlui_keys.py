@@ -1,6 +1,6 @@
 """The Keys tab's data and the window's own key.
 
-The key that shows and hides the window is an action of AOT3 Hotkeys (hotkeys.json beside this file, default Ctrl+F10), so a
+The key that shows and hides the window is an action of AOT3 Hotkeys (hotkeys.json beside this file, default F3), so a
 player rebinds it on the Hotkeys page like every other key, and it works with a controller button too. While AOT3 Hotkeys is
 not running, the window watches the [GUI] ToggleKey of ModLoader-settings.ini itself, only while the game or the window is in
 front.
@@ -31,7 +31,7 @@ WINDOW_KEYS = [
     ("F1", N_("How to add a mod")),
     ("Ctrl+S", N_("Save the settings")),
     ("Esc", N_("Close the help, or hide the window")),
-    (N_("Your show key"), N_("Hide the window, the same key that shows it (Ctrl+F10 unless you changed it on the Hotkeys page)")),
+    (N_("Your show key"), N_("Hide the window, the same key that shows it (F3 unless you changed it on the Hotkeys page)")),
 ]
 
 VK = {"F%d" % i: 0x6F + i for i in range(1, 25)}
