@@ -747,23 +747,26 @@ class KeyTests(unittest.TestCase):
         """The watcher runs on its own thread 25 times a second. A Tk call from there waits for the Tk loop, so it must use the
         handle drain keeps, and the game check (a process open) runs once per foreground window, not on every look."""
         stop = threading.Event()
-        presses = iter([False, True, True, False, True] + [False] * 1000)
+        game_on, own = 0x7000, 0x5150
+        # two presses in the game, then one that the window in front takes itself and that is still held when the game comes to the front
+        looks = iter([(game_on, d) for d in (False, True, True, False, True, False)] + [(own, True), (game_on, True)] + [(game_on, False)] * 9)
+        now = [(game_on, False)]
 
         def tk_call():
             raise AssertionError("the key watcher called Tk from its own thread")
 
-        def down(_):
+        def front():
             try:
-                return next(presses)
+                now[0] = next(looks)
             except StopIteration:
                 stop.set()
-                return False
+            return now[0][0]
         fake = types.SimpleNamespace(stop=stop, hotkeys_up=False, setting=lambda g, k: "Ctrl+F10", hwnd=tk_call,
-                                     _hwnd_seen=0x5150, target_title="AOT3", q=queue.Queue())
+                                     _hwnd_seen=own, target_title="AOT3", q=queue.Queue())
         game = mock.Mock(return_value=True)
-        with mock.patch.object(win, "foreground", return_value=0x7000), \
+        with mock.patch.object(win, "foreground", side_effect=front), \
                 mock.patch.object(win, "is_game_window", game), \
-                mock.patch.object(win, "binding_down", side_effect=down), \
+                mock.patch.object(win, "binding_down", side_effect=lambda b: now[0][1]), \
                 mock.patch.object(stop, "wait", side_effect=lambda t: stop.is_set()):
             box = {}
 
@@ -776,7 +779,7 @@ class KeyTests(unittest.TestCase):
             t.start()
             t.join(10)
         self.assertNotIn("error", box)
-        self.assertEqual(game.call_count, 1)
+        self.assertEqual(game.call_count, 2)        # once each time the game came to the front
         self.assertEqual(fake.q.qsize(), 2, "one toggle per press")
 
 

@@ -3501,7 +3501,7 @@ class App:
         self.mtimes = now
 
     def key_watcher(self):
-        """The fallback key while AOT3 Hotkeys is not running: [GUI] ToggleKey, only while the game or this window is in front."""
+        """The fallback key while AOT3 Hotkeys is not running: [GUI] ToggleKey, only while the game is in front. This window has its own (bind_toggle)."""
         # This is not the Tk thread: it never calls Tk (a Tk call from here waits for the Tk loop, 25 times a second). The window's
         # handle comes from drain, and whether the foreground window is the game is asked once per foreground window, not every look.
         was = False
@@ -3514,12 +3514,10 @@ class App:
             b = keys.parse_binding(self.setting("GUI", "ToggleKey"))
             fg = win.foreground()
             if fg != seen_fg:
-                seen_fg, seen_ok = fg, bool(fg) and (fg == self._hwnd_seen or win.is_game_window(fg, self.target_title))
-            if not b or not seen_ok:
-                was = False
-                continue
-            down = win.binding_down(b)
-            if down and not was:
+                seen_fg, seen_ok = fg, bool(fg) and fg != self._hwnd_seen and win.is_game_window(fg, self.target_title)
+            # A key still held when the front window changes is the same press: the window hid itself with it, the game comes to the front.
+            down = bool(b) and win.binding_down(b)
+            if down and not was and seen_ok:
                 self.q.put(("key", "toggle"))
             was = down
 
