@@ -748,8 +748,8 @@ class KeyTests(unittest.TestCase):
         handle drain keeps, and the game check (a process open) runs once per foreground window, not on every look."""
         stop = threading.Event()
         game_on, own = 0x7000, 0x5150
-        # two presses in the game, then one that the window in front takes itself and that is still held when the game comes to the front
-        looks = iter([(game_on, d) for d in (False, True, True, False, True, False)] + [(own, True), (game_on, True)] + [(game_on, False)] * 9)
+        # two presses in the game, then one that the window in front takes itself between two looks, still held when the game comes to the front
+        looks = iter([(game_on, d) for d in (False, True, True, False, True, False)] + [(own, False), (game_on, True), (game_on, True)] + [(game_on, False)] * 9)
         now = [(game_on, False)]
 
         def tk_call():

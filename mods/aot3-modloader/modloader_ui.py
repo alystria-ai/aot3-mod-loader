@@ -3515,7 +3515,8 @@ class App:
             fg = win.foreground()
             if fg != seen_fg:
                 seen_fg, seen_ok = fg, bool(fg) and fg != self._hwnd_seen and win.is_game_window(fg, self.target_title)
-            # A key still held when the front window changes is the same press: the window hid itself with it, the game comes to the front.
+                was = True
+            # A key held when the front window changes is an old press: the window hides itself with it in 1 to 9 ms, between two looks.
             down = bool(b) and win.binding_down(b)
             if down and not was and seen_ok:
                 self.q.put(("key", "toggle"))
