@@ -33,7 +33,7 @@ Which Python runs the parts: the one bundled in the download, <game>\\aot3mods\\
 to itself, so nothing is set up). A developer tree has no bundle, and then the runtime.json in the data folder (AOT3_DATA or
 %LOCALAPPDATA%\\AOT3Mods) names one. With neither, the Python that runs the supervisor is used instead (the dev tree also keeps
 its venv-tts for the voice server then). With a runtime, PYTHONHOME, PYTHONPATH and
-PYTHONSTARTUP are removed from the environment of every part, because they would override the runtime's own library folders.
+PYTHONSTARTUP, and the library folders of a Tcl of another program, are removed from the environment of every part, because they would override the runtime's own.
 
 Parts, each a local service on 127.0.0.1 (a part that is already running is used, not restarted). The download that holds
 the mod is in the last column. A part is "required" when its mod folder is installed and the mods cannot work without it:
@@ -122,7 +122,8 @@ NORMAL_PRIORITY_CLASS = 0x00000020
 # Every part runs at below normal priority once it is up (see hurry_until_ready), so when the CPU is short the game's own threads win and the mods wait (a player with Game State,
 # Hotkeys and Events saw a performance hit, 13 Dec 2026: the parts ran at the same priority as the game). A part whose table entry says
 # "priority": "normal" keeps the normal one. That is the voice server only: it plays the audio itself and a starved audio thread crackles.
-CLEAR_ENV = ("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP")
+# TCL_LIBRARY and its sisters are left behind by other programs with a Tcl of their own: with one of them set no window opens.
+CLEAR_ENV = ("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "TCL_LIBRARY", "TK_LIBRARY", "TIX_LIBRARY")
 # numpy's OpenBLAS starts one thread per CPU core (up to 24) with a 32 MB buffer each the moment numpy is imported. No part does
 # big matrix maths, so one thread is enough: on a 32 thread PC that is 775 MB less committed memory and 23 fewer threads in every
 # part that imports numpy (Game State, the voice server). A value the player set himself is kept.
